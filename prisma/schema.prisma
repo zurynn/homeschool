@@ -1,0 +1,57 @@
+// Phase 1 (Foundation): parent auth + child PIN profiles.
+// Curriculum, content, activity, and tutor-chat models are added in later phases (see BUILD_PLAN.md).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Parent {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  passwordHash String
+
+  // Admin toggle: require parent login before the child profile picker,
+  // or let children go straight to PIN entry.
+  requireLoginBeforePicker Boolean @default(true)
+
+  children  Child[]
+  sessions  Session[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Child {
+  id       String @id @default(cuid())
+  parentId String
+  parent   Parent @relation(fields: [parentId], references: [id], onDelete: Cascade)
+
+  name    String
+  grade   Int
+  pinHash String
+
+  sessions Session[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// A session starts at parent login and is optionally narrowed to a child
+// once a profile + PIN is selected. childId null = parent-level session.
+// `token` (not `id`) is the high-entropy value stored in the session cookie.
+model Session {
+  id       String  @id @default(cuid())
+  token    String  @unique
+  parentId String
+  parent   Parent  @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  childId  String?
+  child    Child?  @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
