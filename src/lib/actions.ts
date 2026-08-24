@@ -31,7 +31,7 @@ export async function signUpParent(_prev: ActionState, formData: FormData): Prom
   });
 
   await createParentSession(parent.id);
-  redirect("/");
+  redirect("/home");
 }
 
 export async function loginParent(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -44,7 +44,7 @@ export async function loginParent(_prev: ActionState, formData: FormData): Promi
   }
 
   await createParentSession(parent.id);
-  redirect("/");
+  redirect("/home");
 }
 
 export async function logoutAction() {
@@ -75,8 +75,8 @@ export async function addChildAction(_prev: ActionState, formData: FormData): Pr
     },
   });
 
-  revalidatePath("/");
-  redirect("/");
+  revalidatePath("/home");
+  redirect("/home");
 }
 
 export async function loginChildAction(
@@ -109,5 +109,5 @@ export async function updateRequireLoginBeforePicker(formData: FormData) {
     data: { requireLoginBeforePicker: formData.get("requireLogin") === "on" },
   });
 
-  revalidatePath("/");
+  revalidatePath("/home");
 }

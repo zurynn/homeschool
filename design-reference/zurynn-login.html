@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Log in — Zurynn</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#232B3B; --paper:#FBF8F2; --waypoint:#E8A23D; --sun:#F5A623;
+    --meadow:#3F7856; --coral:#D9694A; --slate:#5B6472; --rule:#E4DED2; --sky:#4A90E2;
+    --r-sm:8px; --r-md:14px; --r-pill:999px;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; font-family:'Public Sans',sans-serif; color:var(--ink); -webkit-font-smoothing:antialiased;}
+  a{color:inherit;}
+  :focus-visible{outline:2px solid var(--waypoint); outline-offset:2px;}
+
+  .screen{display:flex; min-height:100vh;}
+
+  /* ---------- brand panel ---------- */
+  .brand-panel{
+    flex:0 0 44%; background:radial-gradient(120% 130% at 15% 0%, #2C3652, var(--ink) 55%);
+    color:#fff; padding:52px 56px; display:flex; flex-direction:column; justify-content:space-between;
+    position:relative; overflow:hidden;
+  }
+  .brand-panel::before{
+    content:""; position:absolute; width:520px; height:520px; border-radius:50%;
+    background:radial-gradient(circle, rgba(232,162,61,0.16), transparent 70%);
+    top:-180px; right:-200px;
+  }
+  .logo{font-family:'Fraunces',serif; font-weight:700; font-size:20px; position:relative; z-index:1;}
+  .logo span{color:var(--waypoint);}
+
+  .brand-mid{position:relative; z-index:1; max-width:360px;}
+  .brand-mid h1{font-family:'Fraunces',serif; font-weight:600; font-size:38px; line-height:1.12; margin:0 0 14px;}
+  .brand-mid p{font-size:15px; line-height:1.6; color:#AEB7C8; margin:0;}
+
+  .streak{position:relative; z-index:1; max-width:360px;}
+  .streak-label{font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.07em; color:#8A93A8; margin-bottom:16px;}
+  .streak-row{display:flex; align-items:center; gap:10px;}
+  .streak-day{display:flex; flex-direction:column; align-items:center; gap:8px;}
+  .streak-dot{
+    width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-size:13px; background:#2E3750; color:#5C6584; border:1.5px solid #3E4761;
+  }
+  .streak-dot.done{background:var(--waypoint); color:#3A2400; border-color:var(--waypoint);}
+  .streak-line{flex:1; height:1.5px; background:repeating-linear-gradient(90deg,#3E4761 0 5px, transparent 5px 10px); margin-top:-24px;}
+  .streak-day-label{font-size:10.5px; color:#75809A; font-weight:600;}
+  .streak-caption{font-size:13px; color:#AEB7C8; margin-top:18px;}
+  .streak-caption strong{color:#fff;}
+
+  .trust-line{position:relative; z-index:1; font-size:12.5px; color:#7E88A0;}
+
+  /* ---------- form panel ---------- */
+  .form-panel{flex:1; background:var(--paper); display:flex; align-items:center; justify-content:center; padding:48px 32px;}
+  .form-card{width:100%; max-width:380px;}
+  .back-link{font-size:13px; font-weight:600; color:var(--slate); text-decoration:none; display:inline-flex; align-items:center; gap:6px; margin-bottom:40px;}
+  .back-link:hover{color:var(--ink);}
+
+  .form-card h2{font-family:'Fraunces',serif; font-weight:600; font-size:27px; margin:0 0 8px;}
+  .form-card .sub{font-size:14px; color:var(--slate); margin:0 0 32px; line-height:1.5;}
+
+  .field{margin-bottom:20px;}
+  .field-row{display:flex; align-items:baseline; justify-content:space-between; margin-bottom:7px;}
+  label{font-size:13px; font-weight:700; color:var(--ink);}
+  .forgot{font-size:12.5px; font-weight:600; color:var(--waypoint); text-decoration:none;}
+  .forgot:hover{text-decoration:underline;}
+  input[type="email"], input[type="password"]{
+    width:100%; padding:13px 14px; border:1.5px solid var(--rule); border-radius:var(--r-sm);
+    font-size:14.5px; font-family:'Public Sans',sans-serif; background:#fff; color:var(--ink);
+    transition:border-color .15s ease;
+  }
+  input:focus{border-color:var(--waypoint); outline:none;}
+  input::placeholder{color:#A7ADB9;}
+
+  .remember{display:flex; align-items:center; gap:9px; margin-bottom:26px;}
+  .remember input{width:16px; height:16px; accent-color:var(--waypoint);}
+  .remember label{font-size:13px; font-weight:500; color:var(--slate);}
+
+  .btn-primary{
+    width:100%; background:var(--ink); color:#fff; border:none; font-weight:700; font-size:14.5px;
+    padding:14px; border-radius:var(--r-pill); cursor:pointer; transition:background .15s ease, transform .15s ease;
+  }
+  .btn-primary:hover{background:#33405a; transform:translateY(-1px);}
+
+  .divider{display:flex; align-items:center; gap:14px; margin:28px 0; color:var(--slate); font-size:12px; font-weight:600;}
+  .divider::before, .divider::after{content:""; flex:1; height:1px; background:var(--rule);}
+
+  .pin-cta{
+    display:flex; align-items:center; justify-content:center; gap:10px; width:100%;
+    border:1.5px solid var(--rule); border-radius:var(--r-pill); padding:13px; background:#fff;
+    text-decoration:none; font-weight:700; font-size:14px; color:var(--ink); transition:border-color .15s ease;
+  }
+  .pin-cta:hover{border-color:var(--sun);}
+  .pin-cta .dot{width:8px; height:8px; border-radius:50%; background:var(--sun);}
+
+  .signup-note{text-align:center; font-size:13.5px; color:var(--slate); margin-top:32px;}
+  .signup-note a{color:var(--waypoint); font-weight:700; text-decoration:none;}
+  .signup-note a:hover{text-decoration:underline;}
+
+  @media (max-width:860px){
+    .screen{flex-direction:column;}
+    .brand-panel{flex:0 0 auto; padding:36px 28px;}
+    .brand-mid h1{font-size:28px;}
+    .streak{display:none;}
+    .form-panel{padding:40px 24px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="screen">
+
+  <div class="brand-panel">
+    <div class="logo">Zurynn<span>.</span></div>
+
+    <div class="brand-mid">
+      <h1>Welcome back.</h1>
+      <p>Your family's plan remembers exactly where you left off — for you, and for them.</p>
+    </div>
+
+    <div class="streak">
+      <div class="streak-label">This week's check-ins</div>
+      <div class="streak-row">
+        <div class="streak-day"><div class="streak-dot done">✓</div><span class="streak-day-label">Mon</span></div>
+        <div class="streak-line"></div>
+        <div class="streak-day"><div class="streak-dot done">✓</div><span class="streak-day-label">Tue</span></div>
+        <div class="streak-line"></div>
+        <div class="streak-day"><div class="streak-dot done">✓</div><span class="streak-day-label">Wed</span></div>
+        <div class="streak-line"></div>
+        <div class="streak-day"><div class="streak-dot">Th</div><span class="streak-day-label">Thu</span></div>
+        <div class="streak-line"></div>
+        <div class="streak-day"><div class="streak-dot">Fr</div><span class="streak-day-label">Fri</span></div>
+      </div>
+      <div class="streak-caption"><strong>3 days</strong> checked in this week</div>
+    </div>
+
+    <div class="trust-line">No ads · Nothing about your kids for sale · Ever</div>
+  </div>
+
+  <div class="form-panel">
+    <div class="form-card">
+      <a href="#" class="back-link">← Back to zurynn.com</a>
+
+      <h2>Log in to Zurynn Home</h2>
+      <p class="sub">Your family's dashboard — progress, plans, and both kids in one place.</p>
+
+      <form onsubmit="return false;">
+        <div class="field">
+          <label for="email">Email</label>
+          <input type="email" id="email" placeholder="you@example.com" autocomplete="email">
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="password">Password</label>
+            <a href="#" class="forgot">Forgot password?</a>
+          </div>
+          <input type="password" id="password" placeholder="••••••••" autocomplete="current-password">
+        </div>
+
+        <div class="remember">
+          <input type="checkbox" id="remember">
+          <label for="remember">Keep me logged in on this device</label>
+        </div>
+
+        <button type="submit" class="btn-primary">Log in</button>
+      </form>
+
+      <div class="divider">or</div>
+
+      <a href="#" class="pin-cta"><span class="dot"></span>Just here to play? Enter your PIN</a>
+
+      <div class="signup-note">New to Zurynn? <a href="#">Start your family's Zurynn →</a></div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zurynn — Design System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Public+Sans:wght@400;500;600;700&family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* ---- brand spine ---- */
+    --ink:#232B3B;
+    --paper:#FBF8F2;
+    --waypoint:#E8A23D;
+    --sun:#F5A623;
+    --meadow:#3F7856;
+    --meadow-bright:#5AAF5A;
+    --coral:#D9694A;
+    --coral-bright:#F2603C;
+    --slate:#5B6472;
+    --rule:#E4DED2;
+    --sky:#4A90E2;
+    --cream:#FFF8E7;
+    --xp:#8B5CF6;
+
+    /* ---- spacing (shared) ---- */
+    --sp-xs:4px; --sp-sm:8px; --sp-md:12px; --sp-lg:16px;
+    --sp-xl:24px; --sp-xxl:32px; --sp-3xl:48px; --sp-4xl:64px;
+
+    /* ---- radius ---- */
+    --r-sm:8px; --r-md:12px; --r-kid:20px; --r-pill:999px;
+  }
+
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Public Sans',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ---------- shell ---------- */
+  .shell{display:flex; min-height:100vh;}
+  nav.rail{
+    width:200px; flex-shrink:0; position:sticky; top:0; height:100vh;
+    padding:var(--sp-xl) var(--sp-lg); border-right:1px solid var(--rule);
+    display:flex; flex-direction:column; gap:var(--sp-xs);
+  }
+  nav.rail .word{
+    font-family:'Fraunces',serif; font-weight:700; font-size:22px;
+    margin-bottom:var(--sp-xl); letter-spacing:-0.01em;
+  }
+  nav.rail .word span{color:var(--waypoint);}
+  nav.rail a{
+    color:var(--slate); text-decoration:none; font-size:13px; font-weight:600;
+    padding:6px 0; border-left:2px solid transparent; padding-left:10px;
+  }
+  nav.rail a:hover{color:var(--ink); border-left-color:var(--waypoint);}
+  main{flex:1; padding:var(--sp-4xl) var(--sp-4xl); max-width:980px;}
+  section{margin-bottom:88px; scroll-margin-top:32px;}
+  .eyebrow{
+    font-size:12px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase;
+    color:var(--waypoint); margin-bottom:var(--sp-sm);
+  }
+  h1{font-family:'Fraunces',serif; font-weight:700; font-size:44px; line-height:1.05; margin:0 0 var(--sp-md);}
+  h2{font-family:'Fraunces',serif; font-weight:600; font-size:28px; margin:0 0 var(--sp-md); letter-spacing:-0.01em;}
+  p.lead{font-size:17px; line-height:1.6; color:var(--slate); max-width:640px;}
+  p.body-copy{font-size:15px; line-height:1.65; color:var(--slate); max-width:600px;}
+
+  /* ---------- concept columns ---------- */
+  .concept-grid{display:grid; grid-template-columns:1fr 1fr 1fr; gap:var(--sp-lg); margin-top:var(--sp-xxl);}
+  .concept-card{
+    border:1px solid var(--rule); border-radius:var(--r-md); padding:var(--sp-xl);
+    background:#fff;
+  }
+  .concept-card.spine{border-color:var(--waypoint); background:linear-gradient(180deg,#fff, #FDF6EA);}
+  .concept-card h3{font-family:'Fraunces',serif; font-size:17px; margin:0 0 8px;}
+  .concept-card p{font-size:13.5px; color:var(--slate); line-height:1.55; margin:0;}
+  .concept-card .tag{
+    display:inline-block; font-size:11px; font-weight:700; letter-spacing:0.04em;
+    text-transform:uppercase; padding:3px 9px; border-radius:var(--r-pill); margin-bottom:10px;
+  }
+  .tag.home{background:var(--ink); color:#fff;}
+  .tag.world{background:var(--sun); color:#3A2400;}
+  .tag.spine{background:var(--waypoint); color:#fff;}
+
+  /* ---------- color swatches ---------- */
+  .swatch-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:var(--sp-lg); margin-top:var(--sp-xl);}
+  .swatch{border:1px solid var(--rule); border-radius:var(--r-md); overflow:hidden; background:#fff;}
+  .swatch .chip{height:76px;}
+  .swatch .meta{padding:10px 14px;}
+  .swatch .meta .name{font-weight:700; font-size:13.5px;}
+  .swatch .meta .hex{font-size:12px; color:var(--slate); font-variant-numeric:tabular-nums;}
+  .swatch .meta .use{font-size:11.5px; color:var(--slate); margin-top:4px; line-height:1.4;}
+  .group-label{font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate); margin:var(--sp-xxl) 0 var(--sp-sm);}
+  .group-label:first-child{margin-top:0;}
+
+  /* ---------- type specimens ---------- */
+  .type-cols{display:grid; grid-template-columns:1fr 1fr; gap:var(--sp-xxl); margin-top:var(--sp-xl);}
+  .type-col{border:1px solid var(--rule); border-radius:var(--r-md); padding:var(--sp-xl); background:#fff;}
+  .type-col.kid{background:var(--cream); border-color:#EFE0B8;}
+  .type-col .label{font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate); margin-bottom:var(--sp-lg);}
+  .specimen-display{font-family:'Fraunces',serif; font-weight:700; font-size:34px; line-height:1.1; margin:0 0 6px;}
+  .type-col.kid .specimen-display{font-family:'Fredoka',sans-serif; font-weight:600; color:#8A4B00;}
+  .specimen-sub{font-size:12px; color:var(--slate); margin-bottom:var(--sp-lg);}
+  .specimen-body{font-family:'Public Sans',sans-serif; font-size:14.5px; line-height:1.6; color:var(--ink);}
+  .type-col.kid .specimen-body{font-family:'Nunito',sans-serif; font-weight:600;}
+
+  /* ---------- imagery ---------- */
+  .imagery-row{display:flex; gap:var(--sp-lg); margin-top:var(--sp-xl); max-width:560px;}
+  .imagery-row > *{flex:1;}
+  .photo-card, .illus-card{
+    position:relative; border-radius:var(--r-sm); overflow:hidden; aspect-ratio:3/4;
+    box-shadow:0 10px 24px -14px rgba(35,43,59,0.3); background:#fff;
+  }
+  .photo-card img{width:100%; height:100%; object-fit:cover; display:block;}
+  .illus-card svg{width:100%; height:100%; display:block;}
+  .photo-wash{position:absolute; inset:0; mix-blend-mode:multiply; opacity:0.28;}
+  .wash-meadow{background:linear-gradient(160deg, var(--ink), var(--meadow));}
+  .wash-sky{background:linear-gradient(160deg, var(--ink), var(--sky));}
+  .wash-coral{background:linear-gradient(160deg, var(--ink), var(--coral));}
+  .photo-caption{
+    position:absolute; left:0; right:0; bottom:0; padding:14px 14px 12px;
+    background:linear-gradient(0deg, rgba(35,43,59,0.78), transparent 75%); color:#fff;
+  }
+  .photo-caption .tag{font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; opacity:0.85; margin-bottom:2px;}
+  .photo-caption .cap{font-family:'Fraunces',serif; font-weight:600; font-size:14px; line-height:1.25;}
+  .illus-badge{
+    position:absolute; top:9px; left:9px; background:rgba(255,255,255,0.92); color:var(--ink);
+    font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em;
+    padding:3px 8px; border-radius:var(--r-pill); z-index:2;
+  }
+  .rule-box{
+    border:1px solid var(--rule); border-left:3px solid var(--waypoint); border-radius:var(--r-sm);
+    padding:var(--sp-lg) var(--sp-xl); background:#fff; font-size:13.5px; color:var(--slate);
+    line-height:1.6; margin-top:var(--sp-xl); max-width:640px;
+  }
+  .rule-box strong{color:var(--ink);}
+  .rule-box code{background:var(--paper); padding:1px 6px; border-radius:4px; font-size:12.5px;}
+
+  /* ---------- live toggle demo ---------- */
+  .toggle-row{display:flex; align-items:center; gap:var(--sp-md); margin:var(--sp-xl) 0;}
+  .toggle-btn{
+    font-family:'Public Sans',sans-serif; font-weight:600; font-size:13px;
+    padding:8px 18px; border-radius:var(--r-pill); border:1px solid var(--rule);
+    background:#fff; color:var(--slate); cursor:pointer; transition:all .15s ease;
+  }
+  .toggle-btn.active{background:var(--ink); color:#fff; border-color:var(--ink);}
+
+  .demo-panel{
+    border-radius:var(--r-md); padding:var(--sp-xxl); transition:background .25s ease, border-color .25s ease;
+    border:1px solid var(--rule); background:#fff;
+  }
+  .demo-panel.world-mode{
+    background:linear-gradient(180deg,#FFF8E7,#FDECC7); border-color:#EFE0B8; border-radius:var(--r-kid);
+  }
+
+  .demo-header{display:flex; align-items:center; justify-content:space-between; margin-bottom:var(--sp-xl);}
+  .demo-header .title{font-family:'Fraunces',serif; font-weight:700; font-size:20px;}
+  .demo-panel.world-mode .demo-header .title{font-family:'Fredoka',sans-serif; font-weight:600; color:#8A4B00;}
+
+  .demo-card{
+    display:flex; align-items:center; gap:var(--sp-lg); background:var(--paper);
+    border:1px solid var(--rule); border-radius:var(--r-sm); padding:var(--sp-lg); margin-bottom:var(--sp-md);
+  }
+  .demo-panel.world-mode .demo-card{
+    background:#fff; border:none; border-radius:var(--r-kid); box-shadow:0 3px 0 #EFCB7E;
+  }
+  .avatar{width:44px; height:44px; border-radius:50%; background:var(--meadow); flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; color:#fff; font-weight:700; font-size:15px;}
+  .demo-panel.world-mode .avatar{background:var(--sun); width:52px; height:52px; font-size:20px;}
+  .demo-card .info{flex:1;}
+  .demo-card .info .name{font-weight:700; font-size:14.5px;}
+  .demo-panel.world-mode .demo-card .info .name{font-family:'Fredoka',sans-serif; font-size:16px;}
+  .demo-card .info .sub{font-size:12.5px; color:var(--slate); margin-top:2px;}
+  .bar-track{height:8px; background:var(--rule); border-radius:var(--r-pill); margin-top:8px; overflow:hidden;}
+  .bar-fill{height:100%; width:64%; background:var(--meadow); border-radius:var(--r-pill);}
+  .demo-panel.world-mode .bar-fill{background:var(--xp); width:64%;}
+  .demo-panel.world-mode .bar-track{height:10px; background:#F3DFA6;}
+
+  .demo-btn{
+    font-family:'Public Sans',sans-serif; font-weight:700; font-size:13px; color:#fff;
+    background:var(--ink); border:none; border-radius:var(--r-sm); padding:11px 20px; cursor:pointer;
+  }
+  .demo-panel.world-mode .demo-btn{
+    font-family:'Fredoka',sans-serif; font-size:15px; background:var(--sun); color:#4A2600;
+    border-radius:var(--r-pill); padding:13px 26px; box-shadow:0 4px 0 #C67D0F;
+  }
+
+  .demo-note{font-size:12px; color:var(--slate); margin-top:var(--sp-lg); line-height:1.5;}
+
+  .xp-chip{
+    background:var(--xp); color:#fff; font-weight:700; font-size:12px;
+    padding:5px 12px; border-radius:var(--r-pill); white-space:nowrap; flex-shrink:0;
+  }
+  .demo-panel.world-mode .xp-chip{
+    font-family:'Fredoka',sans-serif; font-size:13.5px; padding:7px 16px;
+    box-shadow:0 3px 0 #6633C9;
+  }
+
+  /* ---------- signature trail ---------- */
+  .trail-wrap{margin-top:var(--sp-xl); border:1px solid var(--rule); border-radius:var(--r-md); padding:var(--sp-xl) var(--sp-xl) var(--sp-lg); background:#fff;}
+  .trail-caption{display:flex; justify-content:space-between; font-size:12px; font-weight:700; color:var(--slate); text-transform:uppercase; letter-spacing:0.04em; margin-top:var(--sp-md);}
+
+  /* ---------- spacing scale ---------- */
+  .scale-row{display:flex; align-items:flex-end; gap:var(--sp-lg); margin-top:var(--sp-xl);}
+  .scale-item{text-align:center;}
+  .scale-item .block{background:var(--waypoint); border-radius:2px; margin-bottom:8px;}
+  .scale-item .lbl{font-size:11px; color:var(--slate); font-variant-numeric:tabular-nums;}
+
+  footer{padding:var(--sp-xxl) var(--sp-4xl); color:var(--slate); font-size:12.5px; border-top:1px solid var(--rule);}
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <nav class="rail">
+    <div class="word">Zurynn<span>.</span></div>
+    <a href="#concept">Concept</a>
+    <a href="#color">Color</a>
+    <a href="#type">Type</a>
+    <a href="#imagery">Imagery</a>
+    <a href="#demo">Live demo</a>
+    <a href="#trail">Signature</a>
+    <a href="#spacing">Spacing</a>
+  </nav>
+
+  <main>
+
+    <section id="concept">
+      <div class="eyebrow">Zurynn Design System</div>
+      <h1>One brand.<br>Two volumes.</h1>
+      <p class="lead">Zurynn Home is where a parent plans, reviews, and stays informed — quiet, editorial, trustworthy. Zurynn World is where a child explores and learns — bright, rounded, game-like. Both share the same underlying spine so the product never feels like two different apps stapled together.</p>
+
+      <div class="concept-grid">
+        <div class="concept-card">
+          <span class="tag home">Zurynn Home</span>
+          <h3>For the parent</h3>
+          <p>Fraunces + Public Sans. Paper and ink. Calm, dashboard-first, built for scanning progress in under a minute.</p>
+        </div>
+        <div class="concept-card spine">
+          <span class="tag spine">The spine</span>
+          <h3>What connects them</h3>
+          <p>One accent color, Waypoint gold, and one motif — the trail — appear in both modes at different volumes. It's the thread a parent or child could follow to recognize the other side.</p>
+        </div>
+        <div class="concept-card">
+          <span class="tag world">Zurynn World</span>
+          <h3>For the child</h3>
+          <p>Fredoka + Nunito. Cream and sun. Rounded, high-contrast, built for a 6-year-old's thumb and attention span.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="color">
+      <div class="eyebrow">Color</div>
+      <h2>A shared spine, two volumes</h2>
+      <p class="body-copy">Seven tokens carry the whole brand. Waypoint and its bright cousin Sun are literally the same hue — one muted for adult contexts, one saturated for kid ones. That's the mechanism that makes "split personality" feel like one design decision instead of two. XP Purple is the one exception: it doesn't shift between modes, because a child's XP means the same thing whether a parent is glancing at a dashboard or the child is looking at their own bar — so it now lives in the shared spine, not just Zurynn World.</p>
+
+      <div class="group-label">Shared spine</div>
+      <div class="swatch-grid">
+        <div class="swatch"><div class="chip" style="background:var(--ink)"></div><div class="meta"><div class="name">Ink</div><div class="hex">#232B3B</div><div class="use">Primary text, parent dark surfaces, kid-mode outlines</div></div></div>
+        <div class="swatch"><div class="chip" style="background:var(--paper); border-bottom:1px solid var(--rule)"></div><div class="meta"><div class="name">Paper</div><div class="hex">#FBF8F2</div><div class="use">Parent-mode background</div></div></div>
+        <div class="swatch"><div class="chip" style="background:var(--waypoint)"></div><div class="meta"><div class="name">Waypoint</div><div class="hex">#E8A23D</div><div class="use">The one accent color that appears everywhere</div></div></div>
+        <div class="swatch"><div class="chip" style="background:var(--xp)"></div><div class="meta"><div class="name">XP Purple</div><div class="hex">#8B5CF6</div><div class="use">Reward currency — identical value in Home and World</div></div></div>
+      </div>
+
+      <div class="group-label">Zurynn Home (muted)</div>
+      <div class="swatch-grid">
+        <div class="swatch"><div class="chip" style="background:var(--slate)"></div><div class="meta"><div class="name">Slate</div><div class="hex">#5B6472</div><div class="use">Secondary text, captions</div></div></div>
+        <div class="swatch"><div class="chip" style="background:var(--meadow)"></div><div class="meta"><div class="name">Meadow</div><div class="hex">#3F7856</div><div class="use">Progress, success, mastery states</div></div></div>
+        <div class="swatch"><div class="chip" style="background:var(--coral)"></div><div class="meta"><div class="name">Coral</div><div class="hex">#D9694A</div><div class="use">Needs attention, gentle alerts</div></div></div>
+      </div>
+
+      <div class="group-label">Zurynn World (bright)</div>
+      <div class="swatch-grid">
+        <div class="swatch"><div class="chip" style="background:var(--sun)"></div><div class="meta"><div class="name">Sun</div><div class="hex">#F5A623</div><div class="use">Waypoint, saturated — buttons, current-stage glow</div></div></div>
+        <div class="swatch"><div class="chip" style="background:var(--sky)"></div><div class="meta"><div class="name">Sky</div><div class="hex">#4A90E2</div><div class="use">Secondary kid accent, map sky zones</div></div></div>
+      </div>
+    </section>
+
+    <section id="type">
+      <div class="eyebrow">Typography</div>
+      <h2>Different registers, same job</h2>
+      <p class="body-copy">Fraunces carries the adult register — warm, a little literary, never cold. Fredoka carries the kid register — already established in the Adventure Quest spec, so the game and the app read as one family. Both sides share the same type scale logic, just tuned to different reading ages.</p>
+
+      <div class="type-cols">
+        <div class="type-col">
+          <div class="label">Zurynn Home</div>
+          <div class="specimen-display">Today's plan</div>
+          <div class="specimen-sub">Fraunces 700 · Display</div>
+          <div class="specimen-body">Maya finished Fractions Stage 6 with 92% accuracy. She's ready for Stage 7 whenever she is.</div>
+        </div>
+        <div class="type-col kid">
+          <div class="label">Zurynn World</div>
+          <div class="specimen-display">Let's go!</div>
+          <div class="specimen-sub">Fredoka 600 · Display</div>
+          <div class="specimen-body">You earned 3 stars at Coconut Cove! Tap the map to pick your next stop.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="imagery">
+      <div class="eyebrow">Imagery</div>
+      <h2>Two treatments, one rule</h2>
+      <p class="body-copy">Once a real photo exists for a subject, it gets a Zurynn duotone wash — Ink blended into that subject's brand color, multiply blend, ~28% opacity — instead of running flat. Until then, that subject gets inline SVG illustration in the same palette, marked with a small badge so it's never mistaken for a photo. Either way: same card shape, same caption treatment, referenced by file path. Never stock photography, never base64.</p>
+
+      <div class="imagery-row">
+        <div class="photo-card">
+          <img src="images/science-nature-harvest.jpg" alt="Two kids holding freshly harvested garlic in the garden">
+          <div class="photo-wash wash-meadow"></div>
+          <div class="photo-caption"><div class="tag">Science &amp; Technology</div><div class="cap">Real photo, duotone wash</div></div>
+        </div>
+        <div class="illus-card">
+          <span class="illus-badge">Illustrated</span>
+          <svg viewBox="0 0 480 640" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <radialGradient id="dsMathBlob" cx="50%" cy="38%" r="65%">
+                <stop offset="0%" stop-color="#DCEAF7"/><stop offset="100%" stop-color="#FBF8F2" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <rect width="480" height="640" fill="#FBF8F2"/>
+            <circle cx="240" cy="260" r="230" fill="url(#dsMathBlob)"/>
+            <text x="90" y="150" font-size="34" fill="#E8A23D" font-weight="700" font-family="Georgia,serif">7</text>
+            <text x="360" y="130" font-size="30" fill="#D9694A" font-weight="700" font-family="Georgia,serif">+</text>
+            <polygon points="60,260 90,205 120,260" fill="#F5A623" opacity="0.85"/>
+            <circle cx="400" cy="250" r="22" fill="#5AAF5A" opacity="0.85"/>
+            <rect x="140" y="440" width="200" height="90" rx="8" fill="#B8B0A0"/>
+            <path d="M170,440 Q160,380 240,380 Q320,380 310,440 Z" fill="#4A90E2"/>
+            <circle cx="240" cy="335" r="46" fill="#F3D9B8"/>
+            <path d="M196,325 Q240,285 284,325 Q278,300 240,296 Q202,300 196,325Z" fill="#3A2A18"/>
+            <rect x="200" y="410" width="80" height="50" rx="6" fill="#E8A23D"/>
+          </svg>
+          <div class="photo-caption"><div class="tag">Example subject</div><div class="cap">Illustrated until photographed</div></div>
+        </div>
+      </div>
+
+      <div class="rule-box">
+        <strong>Naming:</strong> <code>images/&lt;subject&gt;-&lt;descriptor&gt;.jpg</code> — e.g. <code>science-nature-harvest.jpg</code>, <code>math-counting-sort.jpg</code>. In the Next.js app these live in <code>/public/images/subjects/</code>, referenced with a leading slash via <code>next/image</code>. Illustrated placeholders need no file at all — inline SVG only — and get swapped for a <code>photo-card</code> the moment a real photo exists, same size, same caption, same wash. As of the latest photo batch, every planned subject (Science, Nature study, Health &amp; PE, Mathematics, Language) has a real photo — this illustration pattern is shown here as the reference for whatever subject needs it next (Social Studies, The Arts, French).
+      </div>
+    </section>
+
+    <section id="demo">
+      <div class="eyebrow">Live demo</div>
+      <h2>Same card, two volumes</h2>
+      <p class="body-copy">This is the same progress card, rendered twice. Toggle it — the content and structure never change, only how loudly it speaks.</p>
+
+      <div class="toggle-row">
+        <button class="toggle-btn active" id="btn-home" onclick="setMode('home')">Zurynn Home</button>
+        <button class="toggle-btn" id="btn-world" onclick="setMode('world')">Zurynn World</button>
+      </div>
+
+      <div class="demo-panel" id="demo-panel">
+        <div class="demo-header">
+          <div class="title" id="demo-title">This week</div>
+        </div>
+        <div class="demo-card">
+          <div class="avatar" id="demo-avatar">M</div>
+          <div class="info">
+            <div class="name" id="demo-name">Maya · Grade 3</div>
+            <div class="sub" id="demo-sub">Fractions · Stage 6 of 10</div>
+            <div class="bar-track"><div class="bar-fill"></div></div>
+          </div>
+          <div class="xp-chip" id="demo-xp">142 XP</div>
+        </div>
+        <button class="demo-btn" id="demo-btn">View progress</button>
+        <div class="demo-note" id="demo-note">Same data. Zurynn Home reads it in a glance; Zurynn World lives inside it.</div>
+      </div>
+    </section>
+
+    <section id="trail">
+      <div class="eyebrow">Signature element</div>
+      <h2>The trail</h2>
+      <p class="body-copy">One dashed path, reused everywhere. In Zurynn Home it's a quiet breadcrumb — thin, grey, functional. In Zurynn World it's the literal path a child walks between destinations on the map. Same motif, different volume, exactly like the color and type around it.</p>
+
+      <div class="trail-wrap">
+        <svg width="100%" height="90" viewBox="0 0 900 90" preserveAspectRatio="none">
+          <path d="M20,60 Q150,20 280,55 T540,45" fill="none" stroke="#C7C0B0" stroke-width="2.5" stroke-dasharray="1 10" stroke-linecap="round"/>
+          <path d="M540,45 Q680,35 780,50 T880,40" fill="none" stroke="#E8A23D" stroke-width="7" stroke-dasharray="2 14" stroke-linecap="round"/>
+          <circle cx="20" cy="60" r="4" fill="#8A8578"/>
+          <circle cx="280" cy="55" r="4" fill="#8A8578"/>
+          <circle cx="780" cy="50" r="9" fill="#F5A623" stroke="#fff" stroke-width="2"/>
+          <circle cx="880" cy="40" r="12" fill="#F5A623" stroke="#fff" stroke-width="3"/>
+        </svg>
+        <div class="trail-caption">
+          <span>Zurynn Home — thin breadcrumb</span>
+          <span>Zurynn World — thick, walkable path</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="spacing">
+      <div class="eyebrow">Spacing &amp; radius</div>
+      <h2>One scale, shared</h2>
+      <p class="body-copy">Both modes use the same 4/8-based spacing scale — only corner radius changes. Zurynn Home stays close to 8–12px; Zurynn World rounds up to 20px and full pills, matching the Adventure Quest UI already speced.</p>
+      <div class="scale-row">
+        <div class="scale-item"><div class="block" style="width:4px; height:4px;"></div><div class="lbl">4</div></div>
+        <div class="scale-item"><div class="block" style="width:8px; height:8px;"></div><div class="lbl">8</div></div>
+        <div class="scale-item"><div class="block" style="width:12px; height:12px;"></div><div class="lbl">12</div></div>
+        <div class="scale-item"><div class="block" style="width:16px; height:16px;"></div><div class="lbl">16</div></div>
+        <div class="scale-item"><div class="block" style="width:24px; height:24px;"></div><div class="lbl">24</div></div>
+        <div class="scale-item"><div class="block" style="width:32px; height:32px;"></div><div class="lbl">32</div></div>
+        <div class="scale-item"><div class="block" style="width:48px; height:48px;"></div><div class="lbl">48</div></div>
+        <div class="scale-item"><div class="block" style="width:64px; height:64px;"></div><div class="lbl">64</div></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer>Zurynn Design System · v0.2 · Reference for landing page and app screens</footer>
+
+<script>
+function setMode(mode){
+  const panel = document.getElementById('demo-panel');
+  const isWorld = mode === 'world';
+  panel.classList.toggle('world-mode', isWorld);
+  document.getElementById('btn-home').classList.toggle('active', !isWorld);
+  document.getElementById('btn-world').classList.toggle('active', isWorld);
+  document.getElementById('demo-title').textContent = isWorld ? 'Your quest!' : 'This week';
+  document.getElementById('demo-avatar').textContent = isWorld ? '🧒' : 'M';
+  document.getElementById('demo-name').textContent = isWorld ? 'Maya' : 'Maya · Grade 3';
+  document.getElementById('demo-sub').textContent = isWorld ? '🍕 Fractions · Stop 6 of 10' : 'Fractions · Stage 6 of 10';
+  document.getElementById('demo-btn').textContent = isWorld ? "Let's go! →" : 'View progress';
+  document.getElementById('demo-xp').textContent = isWorld ? '142 XP ⚡' : '142 XP this week';
+  document.getElementById('demo-note').textContent = isWorld
+    ? 'Same data. In Zurynn World, Maya sees her own adventure, not a spreadsheet of it.'
+    : 'Same data. Zurynn Home reads it in a glance; Zurynn World lives inside it.';
+}
+</script>
+
+</body>
+</html>

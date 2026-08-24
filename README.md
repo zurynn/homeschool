@@ -1,6 +1,6 @@
-# Homeschool
+# Zurynn
 
-An AI-powered homeschooling management system. See [BUILD_PLAN.md](./BUILD_PLAN.md) for architecture and phased roadmap, and [CLAUDE.md](./CLAUDE.md) for project conventions.
+Homeschool, mapped out. An AI-powered homeschooling management system. See [BUILD_PLAN.md](./BUILD_PLAN.md) for architecture and phased roadmap, [docs/DESIGN_SYSTEM.md](./docs/DESIGN_SYSTEM.md) for the brand/UI system, and [CLAUDE.md](./CLAUDE.md) for project conventions.
 
 ## Getting started
 

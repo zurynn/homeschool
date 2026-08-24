@@ -4,13 +4,13 @@ import type { MetadataRoute } from "next";
 // before shipping — this is a placeholder so the manifest is installable.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Homeschool",
-    short_name: "Homeschool",
-    description: "AI-powered homeschooling management system",
+    name: "Zurynn",
+    short_name: "Zurynn",
+    description: "Homeschool, mapped out.",
     start_url: "/",
     display: "standalone",
-    background_color: "#ffffff",
-    theme_color: "#000000",
+    background_color: "#FBF8F2",
+    theme_color: "#232B3B",
     icons: [
       {
         src: "/favicon.ico",

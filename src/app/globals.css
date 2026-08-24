@@ -1,26 +1,34 @@
 @import "tailwindcss";
-
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@import "../styles/tokens.css";
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+  --color-waypoint: var(--waypoint);
+  --color-sun: var(--sun);
+  --color-meadow: var(--meadow);
+  --color-meadow-bright: var(--meadow-bright);
+  --color-coral: var(--coral);
+  --color-coral-bright: var(--coral-bright);
+  --color-slate: var(--slate);
+  --color-rule: var(--rule);
+  --color-sky: var(--sky);
+  --color-cream: var(--cream);
+  --color-xp: var(--xp);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --radius-sm: var(--r-sm);
+  --radius-md: var(--r-md);
+  --radius-kid: var(--r-kid);
+  --radius-pill: var(--r-pill);
+
+  --font-display: var(--font-fraunces);
+  --font-display-kid: var(--font-fredoka);
+  --font-body: var(--font-public-sans);
+  --font-body-kid: var(--font-nunito);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body), sans-serif;
 }
