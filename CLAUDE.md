@@ -189,9 +189,15 @@ editing a child's grade, resetting a PIN, or removing a profile.
 
 **Phase 3 (Curriculum) is in progress.** Done: schema + seed data (7
 subjects, Mathematics/Language expectations for grades 1 and 3 only — a
-representative subset, not the full Ontario library), per-child
-skip/replace/add overlay (`/children/[id]/curriculum`), custom non-Ontario
-subjects (`/subjects`). Not yet built: the `Resource` (video/lesson-plan)
-add UI, the custom curriculum upload/parse flow, and REPLACE-type overrides
-have no UI yet (schema and server action support them, ADD and SKIP are the
-only ones with a form/button today).
+representative subset, not the full Ontario library), the full per-child
+overlay (skip/restore, replace/edit/revert, add/remove custom expectations)
+on `/children/[id]/curriculum`, custom non-Ontario subjects on `/subjects`,
+and the `Resource` (video/lesson-plan) add/remove UI on both pages —
+`AddResourceForm`/`ResourceList` are shared between an expectation row and a
+custom subject, ownership-checked so only the parent who added a resource
+can remove it (admin-curated ones, `addedByParentId` null, never match a
+real session and can't be removed by parents). Not yet built: the custom
+curriculum upload/parse flow (parent uploads a PDF/DOC, Claude parses it
+into `CurriculumExpectation` rows) — this needs file storage (DO Spaces)
+and a Claude API integration, deliberately left for its own focused pass
+rather than folded into this one.

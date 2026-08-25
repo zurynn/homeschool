@@ -4,6 +4,9 @@ import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { toggleSkipExpectation, removeOverride } from "@/lib/curriculum-actions";
 import { AddCustomExpectationForm } from "@/components/AddCustomExpectationForm";
+import { ReplaceExpectationForm } from "@/components/ReplaceExpectationForm";
+import { AddResourceForm } from "@/components/AddResourceForm";
+import { ResourceList } from "@/components/ResourceList";
 
 export default async function ChildCurriculumPage({
   params,
@@ -24,6 +27,7 @@ export default async function ChildCurriculumPage({
         expectations: {
           where: { grade: child.grade },
           orderBy: [{ strand: "asc" }, { code: "asc" }],
+          include: { resources: true },
         },
       },
     }),
@@ -74,42 +78,69 @@ export default async function ChildCurriculumPage({
                   return (
                     <li
                       key={exp.id}
-                      className={`flex items-start justify-between gap-4 border-b border-rule pb-3 last:border-0 last:pb-0 ${
+                      className={`border-b border-rule pb-3 last:border-0 last:pb-0 ${
                         skipped ? "opacity-50" : ""
                       }`}
                     >
-                      <div className="min-w-0">
-                        <p className="text-xs font-semibold text-slate">
-                          {exp.strand} · {exp.code}
-                        </p>
-                        <p className={`mt-0.5 text-sm text-ink ${skipped ? "line-through" : ""}`}>
-                          {replacement ? replacement.text : exp.description}
-                        </p>
-                        {replacement && (
-                          <p className="mt-1 text-xs font-semibold text-waypoint">
-                            Your version — original: {exp.description}
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-slate">
+                            {exp.strand} · {exp.code}
                           </p>
-                        )}
-                      </div>
-                      <div className="flex flex-shrink-0 gap-2">
-                        {replacement && (
-                          <form action={removeOverride.bind(null, replacement.id)}>
+                          <p className={`mt-0.5 text-sm text-ink ${skipped ? "line-through" : ""}`}>
+                            {replacement ? replacement.text : exp.description}
+                          </p>
+                          {replacement && (
+                            <p className="mt-1 text-xs font-semibold text-waypoint">
+                              Your version — original: {exp.description}
+                            </p>
+                          )}
+                        </div>
+                        <div className="flex flex-shrink-0 gap-2">
+                          {replacement && (
+                            <form action={removeOverride.bind(null, replacement.id)}>
+                              <button
+                                type="submit"
+                                className="text-xs font-semibold text-slate underline hover:text-ink"
+                              >
+                                Revert
+                              </button>
+                            </form>
+                          )}
+                          <form action={toggleSkipExpectation.bind(null, child.id, exp.id)}>
                             <button
                               type="submit"
                               className="text-xs font-semibold text-slate underline hover:text-ink"
                             >
-                              Revert
+                              {skipped ? "Restore" : "Skip"}
                             </button>
                           </form>
-                        )}
-                        <form action={toggleSkipExpectation.bind(null, child.id, exp.id)}>
-                          <button
-                            type="submit"
-                            className="text-xs font-semibold text-slate underline hover:text-ink"
-                          >
-                            {skipped ? "Restore" : "Skip"}
-                          </button>
-                        </form>
+                        </div>
+                      </div>
+
+                      <div className="mt-2 flex gap-4">
+                        <details>
+                          <summary className="cursor-pointer text-xs font-semibold text-slate hover:text-ink">
+                            {replacement ? "Edit your version" : "Replace"}
+                          </summary>
+                          <ReplaceExpectationForm
+                            childId={child.id}
+                            expectationId={exp.id}
+                            initialText={replacement?.text ?? exp.description}
+                          />
+                        </details>
+                        <details>
+                          <summary className="cursor-pointer text-xs font-semibold text-slate hover:text-ink">
+                            Resources ({exp.resources.length})
+                          </summary>
+                          <div className="mt-2">
+                            <ResourceList
+                              resources={exp.resources}
+                              currentParentId={session.parentId}
+                            />
+                            <AddResourceForm curriculumExpectationId={exp.id} />
+                          </div>
+                        </details>
                       </div>
                     </li>
                   );

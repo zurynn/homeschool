@@ -4,6 +4,8 @@ import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { deleteCustomSubject } from "@/lib/curriculum-actions";
 import { AddCustomSubjectForm } from "@/components/AddCustomSubjectForm";
+import { AddResourceForm } from "@/components/AddResourceForm";
+import { ResourceList } from "@/components/ResourceList";
 
 export default async function SubjectsPage() {
   const session = await getSession();
@@ -13,7 +15,7 @@ export default async function SubjectsPage() {
     prisma.customSubject.findMany({
       where: { parentId: session.parentId },
       orderBy: { createdAt: "asc" },
-      include: { children: { select: { id: true, name: true } } },
+      include: { children: { select: { id: true, name: true } }, resources: true },
     }),
     prisma.child.findMany({
       where: { parentId: session.parentId },
@@ -40,27 +42,36 @@ export default async function SubjectsPage() {
       ) : (
         <ul className="flex flex-col gap-3">
           {subjects.map((s) => (
-            <li
-              key={s.id}
-              className="flex items-start justify-between gap-4 rounded-md border border-rule bg-white p-5"
-            >
-              <div className="min-w-0">
-                <p className="font-display text-base font-semibold">{s.name}</p>
-                {s.description && <p className="mt-1 text-sm text-slate">{s.description}</p>}
-                <p className="mt-2 text-xs font-semibold text-slate">
-                  {s.children.length === 0
-                    ? "All kids"
-                    : s.children.map((c) => c.name).join(", ")}
-                </p>
+            <li key={s.id} className="rounded-md border border-rule bg-white p-5">
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="font-display text-base font-semibold">{s.name}</p>
+                  {s.description && <p className="mt-1 text-sm text-slate">{s.description}</p>}
+                  <p className="mt-2 text-xs font-semibold text-slate">
+                    {s.children.length === 0
+                      ? "All kids"
+                      : s.children.map((c) => c.name).join(", ")}
+                  </p>
+                </div>
+                <form action={deleteCustomSubject.bind(null, s.id)} className="flex-shrink-0">
+                  <button
+                    type="submit"
+                    className="text-xs font-semibold text-slate underline hover:text-coral"
+                  >
+                    Remove
+                  </button>
+                </form>
               </div>
-              <form action={deleteCustomSubject.bind(null, s.id)} className="flex-shrink-0">
-                <button
-                  type="submit"
-                  className="text-xs font-semibold text-slate underline hover:text-coral"
-                >
-                  Remove
-                </button>
-              </form>
+
+              <details className="mt-3">
+                <summary className="cursor-pointer text-xs font-semibold text-slate hover:text-ink">
+                  Resources ({s.resources.length})
+                </summary>
+                <div className="mt-2">
+                  <ResourceList resources={s.resources} currentParentId={session.parentId} />
+                  <AddResourceForm customSubjectId={s.id} />
+                </div>
+              </details>
             </li>
           ))}
         </ul>

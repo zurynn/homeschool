@@ -66,6 +66,37 @@ export async function addCustomExpectation(
   return undefined;
 }
 
+// Creates or updates a REPLACE override for a base expectation — the child's
+// own version of that expectation's text. Independent of SKIP; a skipped
+// expectation can still carry a replacement, it's just hidden meanwhile.
+export async function replaceExpectation(
+  childId: string,
+  expectationId: string,
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const owned = await requireOwnedChild(childId);
+  if (!owned) return { error: "Profile not found." };
+
+  const text = String(formData.get("text") ?? "").trim();
+  if (!text) return { error: "Description is required." };
+
+  const existing = await prisma.childCurriculumOverride.findFirst({
+    where: { childId, baseExpectationId: expectationId, type: "REPLACE" },
+  });
+
+  if (existing) {
+    await prisma.childCurriculumOverride.update({ where: { id: existing.id }, data: { text } });
+  } else {
+    await prisma.childCurriculumOverride.create({
+      data: { childId, baseExpectationId: expectationId, type: "REPLACE", text },
+    });
+  }
+
+  revalidatePath(`/children/${childId}/curriculum`);
+  return undefined;
+}
+
 // Removes an ADD or REPLACE override entirely (undoes a custom edit, back to
 // the base expectation for REPLACE, or removes the item for ADD). SKIP uses
 // toggleSkipExpectation instead, not this.
@@ -125,4 +156,80 @@ export async function deleteCustomSubject(id: string) {
 
   await prisma.customSubject.delete({ where: { id } });
   revalidatePath("/subjects");
+}
+
+type ResourceTarget = { curriculumExpectationId?: string; customSubjectId?: string };
+
+// A parent's own video link or lesson-plan note attached to a shared
+// CurriculumExpectation or one of their CustomSubject rows. Coexists with
+// admin-curated resources (addedByParentId null) — never replaces them.
+export async function addResource(
+  target: ResourceTarget,
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const session = await getSession();
+  if (!session || session.childId) return { error: "Parent sign-in required." };
+
+  if (target.customSubjectId) {
+    const subject = await prisma.customSubject.findUnique({
+      where: { id: target.customSubjectId },
+    });
+    if (!subject || subject.parentId !== session.parentId) return { error: "Not found." };
+  } else if (target.curriculumExpectationId) {
+    const exp = await prisma.curriculumExpectation.findUnique({
+      where: { id: target.curriculumExpectationId },
+    });
+    if (!exp) return { error: "Not found." };
+  } else {
+    return { error: "Nothing to attach this to." };
+  }
+
+  const type = formData.get("type") === "LESSON_PLAN" ? "LESSON_PLAN" : "VIDEO";
+  const title = String(formData.get("title") ?? "").trim();
+  const url = String(formData.get("url") ?? "").trim();
+  const body = String(formData.get("body") ?? "").trim();
+
+  if (!title) return { error: "Title is required." };
+  if (type === "VIDEO" && !url) return { error: "Video URL is required." };
+  if (type === "LESSON_PLAN" && !body) return { error: "Lesson plan text is required." };
+
+  await prisma.resource.create({
+    data: {
+      type,
+      title,
+      url: type === "VIDEO" ? url : null,
+      body: type === "LESSON_PLAN" ? body : null,
+      curriculumExpectationId: target.curriculumExpectationId ?? null,
+      customSubjectId: target.customSubjectId ?? null,
+      addedByParentId: session.parentId,
+    },
+  });
+
+  if (target.customSubjectId) {
+    revalidatePath("/subjects");
+  } else {
+    // Expectations are shared across the family's children, not tied to one
+    // — revalidate every child's curriculum page rather than a single path.
+    revalidatePath("/children/[id]/curriculum", "page");
+  }
+  return undefined;
+}
+
+// Only the parent who added a resource can remove it — admin-curated ones
+// (addedByParentId null) can never match a real session.parentId here.
+export async function removeResource(id: string) {
+  const session = await getSession();
+  if (!session || session.childId) return;
+
+  const resource = await prisma.resource.findUnique({ where: { id } });
+  if (!resource || resource.addedByParentId !== session.parentId) return;
+
+  await prisma.resource.delete({ where: { id } });
+
+  if (resource.customSubjectId) {
+    revalidatePath("/subjects");
+  } else {
+    revalidatePath("/children/[id]/curriculum", "page");
+  }
 }
