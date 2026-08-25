@@ -177,6 +177,9 @@ for local dev.
   on `/home`.
 - `/subjects` — the signed-in parent's custom (non-Ontario) subjects list +
   create form. Linked from `/home`.
+- `/curriculum/uploads` — upload a curriculum PDF for Claude to parse into
+  the shared library, plus a list of past uploads with status. Linked from
+  `/home`.
 
 ## Phase status
 
@@ -196,8 +199,39 @@ and the `Resource` (video/lesson-plan) add/remove UI on both pages —
 `AddResourceForm`/`ResourceList` are shared between an expectation row and a
 custom subject, ownership-checked so only the parent who added a resource
 can remove it (admin-curated ones, `addedByParentId` null, never match a
-real session and can't be removed by parents). Not yet built: the custom
-curriculum upload/parse flow (parent uploads a PDF/DOC, Claude parses it
-into `CurriculumExpectation` rows) — this needs file storage (DO Spaces)
-and a Claude API integration, deliberately left for its own focused pass
-rather than folded into this one.
+real session and can't be removed by parents), and the custom curriculum
+upload/parse flow on `/curriculum/uploads`.
+
+**Curriculum upload/parse:** parent uploads a PDF (DOC/DOCX not supported —
+Claude's document content block ingests PDF natively, DOCX would need a
+separate conversion step, deliberately scoped out; the form rejects
+non-PDF with a clear error). The `uploadCurriculumDocument` server action
+(`src/lib/curriculum-upload-actions.ts`) runs synchronously in one request:
+upload to DigitalOcean Spaces (`src/lib/spaces.ts`) → Claude parses the PDF
+via a forced tool call for structured JSON output (`src/lib/curriculum-parser.ts`,
+`parseCurriculumPdf`) → each returned expectation is created (not upserted —
+see below) on the shared library, tagged `uploadedByParentId` +
+`sourceLabel`. A `CurriculumUpload` row tracks status
+(PENDING/PROCESSING/COMPLETE/FAILED) and `expectationsCreated`, shown on
+`/curriculum/uploads`.
+
+Two things worth knowing if you touch this:
+- **No background job queue exists in this app.** The whole
+  upload-parse-write pipeline blocks the HTTP request. Fine for this
+  phase's scope; revisit if documents get large/slow enough to matter.
+- **Code collisions are skipped, not overwritten.** The
+  `@@unique([subjectId, grade, code])` constraint means if a parsed
+  expectation's (subject, grade, code) already exists, it's silently
+  skipped (counted, not created) rather than upserted over existing data —
+  upserting would risk a completely different uploaded document quietly
+  clobbering another source's content that happens to reuse the same code
+  scheme. The skip count surfaces to the parent via `CurriculumUpload.errorMessage`
+  (doubles as an informational note on success, not just failure — no
+  separate field for that yet).
+- **Not tested end-to-end.** No live `ANTHROPIC_API_KEY` or `DO_SPACES_*`
+  credentials exist in this dev environment. What *is* verified: compiles,
+  the page renders, the PDF-only client-side rejection works, and the
+  Spaces-not-configured failure path fails cleanly (clear user-facing
+  error, full error logged server-side via `console.error`, no orphan
+  `CurriculumUpload` row since the failure happens before that row is
+  created). The actual Claude parsing call has never run.

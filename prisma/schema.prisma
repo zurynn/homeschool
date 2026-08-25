@@ -27,6 +27,7 @@ model Parent {
   uploadedExpectations CurriculumExpectation[]
   customSubjects       CustomSubject[]
   addedResources       Resource[]
+  curriculumUploads    CurriculumUpload[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -195,4 +196,36 @@ model Resource {
   addedByParent   Parent? @relation(fields: [addedByParentId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
+}
+
+enum CurriculumUploadStatus {
+  PENDING
+  PROCESSING
+  COMPLETE
+  FAILED
+}
+
+// Tracks a parent's custom curriculum upload (PDF only for now — see
+// CLAUDE.md). Processing (Spaces upload + Claude parse) runs synchronously
+// in the server action that creates this row; there's no background job
+// queue in this app yet, so a large/slow document blocks that request. Fine
+// for this phase's scope, worth revisiting if documents get big.
+model CurriculumUpload {
+  id       String @id @default(cuid())
+  parentId String
+  parent   Parent @relation(fields: [parentId], references: [id], onDelete: Cascade)
+
+  fileName String
+  fileUrl  String // DigitalOcean Spaces object URL
+
+  // What the resulting CurriculumExpectation rows get tagged with
+  // (CurriculumExpectation.sourceLabel), e.g. "French Immersion Grade 4".
+  sourceLabel String
+
+  status              CurriculumUploadStatus @default(PENDING)
+  errorMessage        String?
+  expectationsCreated Int                    @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

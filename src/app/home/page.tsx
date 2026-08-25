@@ -54,6 +54,9 @@ export default async function HomePage() {
           <Link href="/subjects" className="font-semibold text-slate hover:text-ink">
             Subjects
           </Link>
+          <Link href="/curriculum/uploads" className="font-semibold text-slate hover:text-ink">
+            Custom curriculum
+          </Link>
         </div>
         <form action={updateRequireLoginBeforePicker} className="flex items-center gap-2 text-slate">
           <input
