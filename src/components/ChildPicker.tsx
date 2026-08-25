@@ -76,6 +76,12 @@ export function ChildPicker({ childProfiles }: { childProfiles: Child[] }) {
               Select
             </button>
           )}
+          <Link
+            href={`/children/${child.id}/curriculum`}
+            className="mt-3 block text-xs font-semibold text-slate underline hover:text-ink"
+          >
+            Curriculum
+          </Link>
         </div>
       ))}
     </div>

@@ -17,14 +17,29 @@ Cloud-hosted, multi-device web app for managing homeschooling across multiple ch
 
 **Video:** Curated YouTube links stored in Postgres, embedded client-side. No backend integration needed.
 
+**Email:** Configure email sending via environment variables only (`SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/`SMTP_PASS`). Never hardcode a provider. For local dev, these should point to a Mailtrap sandbox; production values get set in DigitalOcean App Platform's environment settings, not in code.
+
 ## Access model
 - Parent account (email/password) is the primary login.
 - Each child gets their own profile with a PIN.
 - Admin panel setting: toggle whether parent login is required before the child profile picker, or children can go straight to PIN entry.
 
 ## Curriculum
-- Built-in Ontario curriculum library, pre-seeded by grade and subject.
-- Custom upload flow: parent uploads PDF/DOC, Claude parses it into the same structured expectation format.
+
+**Base library:** built-in Ontario curriculum, pre-seeded by grade and subject — canonical and shared across every family. Parent actions never edit these rows directly.
+
+**Custom upload flow:** parent uploads a PDF/DOC; Claude parses it into the same structured expectation format and it's added to the library (e.g. a different provincial curriculum, French Immersion, etc.) — same trust model as the base library, not a per-child thing.
+
+**Per-child curriculum overlay:** a child's actual working plan is the base library plus that child's own overrides — never a mutation of shared rows. A parent can, per child:
+- Remove/skip a base expectation (marked skipped, not deleted — stays visible for re-adding later)
+- Add a custom expectation (free text) that isn't in the base library
+- Replace a base expectation with their own custom version, scoped to that child
+
+**Custom (non-Ontario) subjects:** parents can add lightweight subjects entirely outside the curriculum-expectation structure — e.g. home management, cooking, music, a bible study plan. Just a name, description, and attached video/lesson-plan resources. Deliberately no worksheets, auto-grading, or expectation structure — that machinery stays reserved for real curriculum subjects, since most skills-based learning doesn't naturally fit a quiz format and building full parity here would be a much bigger, likely-unused lift.
+
+**Video & lesson-plan resources:** admin-curated YouTube links stay the default per curriculum area (Phase 4, unchanged). Parents can *additionally* attach their own videos and lesson-plan text/links to any curriculum expectation (base, custom-uploaded, or per-child override) or custom subject — this is additive, not a replacement for admin curation.
+
+**AI-generated lesson plans stay deferred to Phase 8.** Phase 3 only builds the data model and a manual-entry UI for parents to add/link resources themselves; see "Weekly AI-generated lesson plans" in the Future roadmap below — that's where Claude actually generates plan content, once the tutor/Claude integration work happens, so the AI plumbing isn't built twice.
 
 ## Worksheets & practice tests
 Structured question data (type, correct answer, difficulty tag) from the start — supports both PDF export and full on-screen interactive answering with auto-grading. The difficulty tag is included now to support adaptive difficulty later without reworking existing content.
@@ -33,8 +48,8 @@ Structured question data (type, correct answer, difficulty tag) from the start �
 
 1. **Foundation** — repo scaffold, Postgres schema, parent auth + child PIN system with admin toggle, PWA shell, DigitalOcean App Platform deploy pipeline wired to GitHub.
 2. **Child & grade registration** — parent creates child profiles, assigns grade, manages PINs.
-3. **Curriculum** — built-in Ontario library + custom upload/parse.
-4. **Video resources** — admin curation of vetted YouTube links per curriculum area.
+3. **Curriculum** — built-in Ontario library + custom upload/parse; per-child overlay for add/remove/replace of expectations; lightweight custom (non-Ontario) subjects; parent-added video/lesson-plan resources (see Curriculum section above for the full breakdown).
+4. **Video resources** — admin curation of vetted YouTube links per curriculum area. Parents can additionally attach their own per item as of Phase 3 — this phase is about the admin-curated default layer specifically.
 5. **Teaching examples & worksheets** — Claude-generated explanations, examples, worksheets/tests; PDF export + interactive on-screen answering with auto-grading.
 6. **Progress tracking** — auto-graded and manually logged activities roll up into mastery status per child, per curriculum expectation.
 7. **Dashboards** — kid-facing progress view (streaks, stage progress); parent dashboard with widgets and multi-child comparison.
@@ -43,7 +58,7 @@ Structured question data (type, correct answer, difficulty tag) from the start �
 
 ## Future roadmap (design-aware, not yet scheduled)
 - Adaptive difficulty (mastery-based progression) — schema hook already in place via the Phase 5 difficulty tag
-- Weekly AI-generated lesson plans
+- Weekly AI-generated lesson plans — data model and manual-entry UI land in Phase 3; actual generation is Phase 8 (AI tutor) scope
 - Gamification (badges, rewards, streaks)
 - Daily reminders/notifications
 - Homeschool portfolio/compliance export

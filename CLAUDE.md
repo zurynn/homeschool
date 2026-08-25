@@ -51,6 +51,33 @@ until a reference file or explicit instruction says what they're for —
 and note the 4 square ones don't fit the 3:4 `photo-card` aspect ratio, so
 whatever consumes them likely needs a different card treatment.
 
+## Curriculum (Phase 3)
+
+Schema lives in `prisma/schema.prisma` (`Subject`, `CurriculumExpectation`,
+`ChildCurriculumOverride`, `CustomSubject`, `Resource`), seeded via
+`prisma/seed.ts` / `npm run db:seed`. See BUILD_PLAN.md's "Curriculum"
+section for the product-level why; the key architectural rule this
+implements: **`CurriculumExpectation` rows (the shared Ontario library) are
+never mutated by a parent's per-child changes.** A child's actual working
+curriculum is always base library + that child's `ChildCurriculumOverride`
+rows (`SKIP` / `REPLACE` / `ADD`), computed at read time in
+`src/app/children/[id]/curriculum/page.tsx` — don't add a code path that
+writes to `CurriculumExpectation` from a per-child action.
+
+`CustomSubject` (skills-based, non-Ontario — cooking, music, etc.) is
+deliberately lightweight: name/description/resources only, no worksheet or
+grading structure, and belongs to the `Parent` with an optional many-to-many
+to specific `Child` rows (empty = visible to all of that parent's kids).
+
+`Resource` (video links / lesson-plan text) attaches to either a
+`CurriculumExpectation` or a `CustomSubject`; `addedByParentId` null means
+admin-curated (Phase 4's default layer), set means a parent added it
+themselves — the two coexist, parent additions don't replace admin curation.
+AI-generated lesson plans are explicitly out of scope here — deferred to
+Phase 8; this phase only has the manual add/link UI. **No resource-adding UI
+has been built yet** — `Resource` exists in the schema but there's no
+server action or form for it yet, only for expectations/overrides/subjects.
+
 ## PWA service worker — dev vs prod
 
 `src/components/ServiceWorkerRegistration.tsx` only registers `public/sw.js`
@@ -145,12 +172,26 @@ for local dev.
   used to live at `/`). All post-auth redirects (login, signup, add child,
   device auto-login) land here now, not on `/`.
 - `/login`, `/signup`, `/children/new`, `/kid` — unchanged.
+- `/children/[id]/curriculum` — a child's Ontario expectations for their
+  grade plus their overrides (skip/replace/add). Linked from each child card
+  on `/home`.
+- `/subjects` — the signed-in parent's custom (non-Ontario) subjects list +
+  create form. Linked from `/home`.
 
 ## Phase status
 
-Currently mid **Phase 1: Foundation** (see BUILD_PLAN.md) — repo scaffold,
-Postgres schema + initial migration, parent auth + child PIN system, PWA
-shell, DO deploy config, the Zurynn Home/World visual design system, and the
-public marketing landing page (with real subject photos via `SubjectPhoto`,
-`src/components/SubjectPhoto.tsx`) are all in place and verified end-to-end
-locally.
+**Phase 1 (Foundation)** and the Zurynn Home/World visual design system are
+complete and verified end-to-end locally.
+
+**Phase 2 (Child & grade registration)** was effectively delivered inside
+Phase 1's build (signup, add-child with grade + PIN) — not yet built:
+editing a child's grade, resetting a PIN, or removing a profile.
+
+**Phase 3 (Curriculum) is in progress.** Done: schema + seed data (7
+subjects, Mathematics/Language expectations for grades 1 and 3 only — a
+representative subset, not the full Ontario library), per-child
+skip/replace/add overlay (`/children/[id]/curriculum`), custom non-Ontario
+subjects (`/subjects`). Not yet built: the `Resource` (video/lesson-plan)
+add UI, the custom curriculum upload/parse flow, and REPLACE-type overrides
+have no UI yet (schema and server action support them, ADD and SKIP are the
+only ones with a form/button today).

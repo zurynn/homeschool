@@ -47,9 +47,14 @@ export default async function HomePage() {
       <ChildPicker childProfiles={children} />
 
       <div className="flex items-center justify-between border-t border-rule pt-5 text-sm">
-        <Link href="/children/new" className="font-semibold text-waypoint hover:underline">
-          + Add a child
-        </Link>
+        <div className="flex gap-4">
+          <Link href="/children/new" className="font-semibold text-waypoint hover:underline">
+            + Add a child
+          </Link>
+          <Link href="/subjects" className="font-semibold text-slate hover:text-ink">
+            Subjects
+          </Link>
+        </div>
         <form action={updateRequireLoginBeforePicker} className="flex items-center gap-2 text-slate">
           <input
             id="requireLogin"

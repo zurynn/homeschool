@@ -1,5 +1,6 @@
 // Phase 1 (Foundation): parent auth + child PIN profiles.
-// Curriculum, content, activity, and tutor-chat models are added in later phases (see BUILD_PLAN.md).
+// Phase 3 (Curriculum): base library, per-child overlay, custom subjects, resources.
+// Content, activity, and tutor-chat models are added in later phases (see BUILD_PLAN.md).
 
 generator client {
   provider = "prisma-client"
@@ -22,6 +23,11 @@ model Parent {
   children  Child[]
   sessions  Session[]
 
+  // Curriculum (Phase 3)
+  uploadedExpectations CurriculumExpectation[]
+  customSubjects       CustomSubject[]
+  addedResources       Resource[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -36,6 +42,12 @@ model Child {
   pinHash String
 
   sessions Session[]
+
+  // Curriculum (Phase 3)
+  curriculumOverrides ChildCurriculumOverride[]
+  // Custom subjects this child is scoped to. Empty relation = visible to
+  // every child of the owning parent (see CustomSubject.children below).
+  customSubjects      CustomSubject[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -53,5 +65,134 @@ model Session {
   child    Child?  @relation(fields: [childId], references: [id], onDelete: Cascade)
 
   expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+// ---------------------------------------------------------------------------
+// Curriculum (Phase 3) — see BUILD_PLAN.md "Curriculum" section for the
+// product-level breakdown these models implement.
+// ---------------------------------------------------------------------------
+
+// The 7 Ontario subject areas today; a real table (not an enum) since a
+// custom curriculum upload can introduce more (e.g. a French Immersion
+// supplement) without a migration.
+model Subject {
+  id   String @id @default(cuid())
+  name String @unique
+  slug String @unique
+
+  expectations       CurriculumExpectation[]
+  childAddOverrides  ChildCurriculumOverride[]
+
+  createdAt DateTime @default(now())
+}
+
+// The shared, canonical library every family reads from. Never mutated by a
+// parent's per-child overrides (see ChildCurriculumOverride) — only grows via
+// the built-in Ontario seed and the custom upload/parse flow.
+model CurriculumExpectation {
+  id        String  @id @default(cuid())
+  subjectId String
+  subject   Subject @relation(fields: [subjectId], references: [id])
+
+  grade       Int
+  strand      String
+  code        String
+  description String
+
+  // null = built-in Ontario Ministry seed. Set = came from a parent's
+  // custom upload/parse — still shared library, not scoped to that parent.
+  uploadedByParentId String?
+  uploadedByParent   Parent? @relation(fields: [uploadedByParentId], references: [id], onDelete: Cascade)
+  sourceLabel        String?
+
+  overrides ChildCurriculumOverride[]
+  resources Resource[]
+
+  createdAt DateTime @default(now())
+
+  @@unique([subjectId, grade, code])
+}
+
+enum CurriculumOverrideType {
+  SKIP // hide a base expectation for this child (kept, not deleted — can be re-added)
+  REPLACE // swap a base expectation's content for this child's own version
+  ADD // a wholly custom expectation this child has that isn't in any shared library
+}
+
+// A child's actual working curriculum = the base library plus these
+// overrides. Never writes to CurriculumExpectation rows directly.
+model ChildCurriculumOverride {
+  id      String @id @default(cuid())
+  childId String
+  child   Child  @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  type CurriculumOverrideType
+
+  // Required for SKIP/REPLACE (the base row this override applies to).
+  // Null for ADD — there is no base row.
+  baseExpectationId String?
+  baseExpectation   CurriculumExpectation? @relation(fields: [baseExpectationId], references: [id], onDelete: Cascade)
+
+  // Required for ADD only, since an ADD has no base row to derive subject/
+  // grade from. Left null for SKIP/REPLACE (read from baseExpectation).
+  subjectId String?
+  subject   Subject? @relation(fields: [subjectId], references: [id])
+  grade     Int?
+
+  // Required for REPLACE and ADD (the custom text). Null for SKIP.
+  text String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Lightweight, non-Ontario subjects a parent adds (home management, cooking,
+// music, a bible study plan, ...). Deliberately no worksheet/grading/
+// expectation structure — see BUILD_PLAN.md for why.
+model CustomSubject {
+  id       String @id @default(cuid())
+  parentId String
+  parent   Parent @relation(fields: [parentId], references: [id], onDelete: Cascade)
+
+  name        String
+  description String?
+
+  // Empty = visible to every child of this parent. Non-empty = scoped to
+  // just these children (e.g. one kid's piano lessons vs a family-wide plan).
+  children Child[]
+
+  resources Resource[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum ResourceType {
+  VIDEO
+  LESSON_PLAN
+}
+
+// A video link or lesson-plan note attached to either a curriculum
+// expectation or a custom subject (exactly one of the two FKs is set).
+// addedByParentId null = admin-curated default (Phase 4); set = a parent
+// added it themselves on top (Phase 3).
+model Resource {
+  id   String       @id @default(cuid())
+  type ResourceType
+
+  title       String
+  description String?
+  url         String? // VIDEO
+  body        String? // LESSON_PLAN
+
+  curriculumExpectationId String?
+  curriculumExpectation   CurriculumExpectation? @relation(fields: [curriculumExpectationId], references: [id], onDelete: Cascade)
+  customSubjectId         String?
+  customSubject           CustomSubject?         @relation(fields: [customSubjectId], references: [id], onDelete: Cascade)
+
+  addedByParentId String?
+  addedByParent   Parent? @relation(fields: [addedByParentId], references: [id], onDelete: Cascade)
+
   createdAt DateTime @default(now())
 }
