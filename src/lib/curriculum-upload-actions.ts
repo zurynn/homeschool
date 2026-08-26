@@ -65,18 +65,29 @@ export async function uploadCurriculumDocument(
   });
 
   try {
-    const parsed = await parseCurriculumPdf(buffer.toString("base64"));
+    const existingSubjects = await prisma.subject.findMany({ select: { name: true, slug: true } });
+    const parsed = await parseCurriculumPdf(buffer.toString("base64"), existingSubjects);
     if (parsed.length === 0) throw new Error("No expectations found in this document.");
 
     let created = 0;
     let skipped = 0;
 
     for (const item of parsed) {
-      const subject = await prisma.subject.upsert({
-        where: { name: item.subject },
-        update: {},
-        create: { name: item.subject, slug: slugify(item.subject) },
-      });
+      // Prefer an exact slug match (Claude was given the live list of
+      // existing slugs) so the same real-world subject reuses its existing
+      // row instead of drifting into a near-duplicate by name. Falls back to
+      // name-based upsert only when Claude didn't recognize an existing
+      // match — i.e. a genuinely new subject.
+      const existingSubjectMatch = item.subjectSlug
+        ? await prisma.subject.findUnique({ where: { slug: item.subjectSlug } })
+        : null;
+      const subject =
+        existingSubjectMatch ??
+        (await prisma.subject.upsert({
+          where: { name: item.subjectName },
+          update: {},
+          create: { name: item.subjectName, slug: slugify(item.subjectName) },
+        }));
 
       const existing = await prisma.curriculumExpectation.findUnique({
         where: {
