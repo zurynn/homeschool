@@ -25,11 +25,12 @@ export default async function KidSubjectPage({
   const subject = await prisma.subject.findUnique({ where: { slug: subjectSlug } });
   if (!subject) notFound();
 
-  const effective = await getEffectiveExpectations(
-    session.child.id,
-    subject.id,
-    session.child.grade,
-  );
+  const [effective, added] = await Promise.all([
+    getEffectiveExpectations(session.child.id, subject.id, session.child.grade),
+    prisma.childCurriculumOverride.findMany({
+      where: { childId: session.child.id, type: "ADD", subjectId: subject.id },
+    }),
+  ]);
   const visible = effective.filter((e) => !e.skipped);
 
   const latestWorksheets = await prisma.worksheet.findMany({
@@ -66,10 +67,17 @@ export default async function KidSubjectPage({
         </p>
       )}
 
-      {visible.length === 0 ? (
+      {visible.length === 0 && added.length === 0 ? (
         <p className="text-sm text-on-surface-variant">Nothing here yet — check back soon!</p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
+          {added.map((o) => (
+            <div key={o.id} className="flex flex-col rounded-xl bg-surface-container-lowest p-5 shadow-card">
+              <p className="mb-2 text-xs font-semibold text-brand-green">Added by your parent</p>
+              <p className="text-sm text-on-surface">{o.text}</p>
+            </div>
+          ))}
+
           {visible.map(({ expectation, effectiveText }) => {
             const worksheet = latestByExpectation.get(expectation.id);
             const label = !worksheet
