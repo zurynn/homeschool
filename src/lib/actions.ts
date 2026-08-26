@@ -109,5 +109,5 @@ export async function updateRequireLoginBeforePicker(formData: FormData) {
     data: { requireLoginBeforePicker: formData.get("requireLogin") === "on" },
   });
 
-  revalidatePath("/home");
+  revalidatePath("/settings");
 }

@@ -25,29 +25,31 @@ export default async function SubjectsPage() {
   ]);
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col gap-8 bg-paper px-6 py-10">
+    <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col gap-8 bg-surface px-6 py-10">
       <div>
-        <Link href="/home" className="text-sm font-semibold text-slate hover:text-ink">
+        <Link href="/home" className="text-sm font-semibold text-on-surface-variant hover:text-primary">
           ← Back
         </Link>
-        <h1 className="mt-2 font-display text-2xl font-semibold">Your subjects</h1>
-        <p className="mt-1 text-sm text-slate">
+        <h1 className="mt-2 font-display text-2xl font-semibold text-on-surface">Your subjects</h1>
+        <p className="mt-1 text-sm text-on-surface-variant">
           Skills-based learning outside the Ontario curriculum — cooking, music, faith
           study, whatever your family wants to track.
         </p>
       </div>
 
       {subjects.length === 0 ? (
-        <p className="text-sm text-slate">No custom subjects yet.</p>
+        <p className="text-sm text-on-surface-variant">No custom subjects yet.</p>
       ) : (
         <ul className="flex flex-col gap-3">
           {subjects.map((s) => (
-            <li key={s.id} className="rounded-md border border-rule bg-white p-5">
+            <li key={s.id} className="rounded-xl bg-surface-container-lowest p-5 shadow-card">
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="font-display text-base font-semibold">{s.name}</p>
-                  {s.description && <p className="mt-1 text-sm text-slate">{s.description}</p>}
-                  <p className="mt-2 text-xs font-semibold text-slate">
+                  <p className="font-display text-base font-semibold text-on-surface">{s.name}</p>
+                  {s.description && (
+                    <p className="mt-1 text-sm text-on-surface-variant">{s.description}</p>
+                  )}
+                  <p className="mt-2 text-xs font-semibold text-on-surface-variant">
                     {s.children.length === 0
                       ? "All kids"
                       : s.children.map((c) => c.name).join(", ")}
@@ -56,7 +58,7 @@ export default async function SubjectsPage() {
                 <form action={deleteCustomSubject.bind(null, s.id)} className="flex-shrink-0">
                   <button
                     type="submit"
-                    className="text-xs font-semibold text-slate underline hover:text-coral"
+                    className="text-xs font-semibold text-on-surface-variant underline hover:text-error"
                   >
                     Remove
                   </button>
@@ -64,7 +66,7 @@ export default async function SubjectsPage() {
               </div>
 
               <details className="mt-3">
-                <summary className="cursor-pointer text-xs font-semibold text-slate hover:text-ink">
+                <summary className="cursor-pointer text-xs font-semibold text-on-surface-variant hover:text-on-surface">
                   Resources ({s.resources.length})
                 </summary>
                 <div className="mt-2">

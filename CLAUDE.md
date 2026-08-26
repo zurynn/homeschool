@@ -1,40 +1,38 @@
 @AGENTS.md
 
-# Zurynn — project guide
+# Zurynn Homeschooler — project guide
 
-AI-powered homeschooling management system, branded **Zurynn**. Full
-architecture and the phased build roadmap live in
-[BUILD_PLAN.md](./BUILD_PLAN.md) — read that first for the "why." This file
-covers conventions and setup for whoever (human or Claude) is writing code
-here.
+AI-powered homeschooling management system, branded **Zurynn Homeschooler**
+(nav wordmark/short form: **Zurynn**). Full architecture and the phased
+build roadmap live in [BUILD_PLAN.md](./BUILD_PLAN.md) — read that first for
+the "why." This file covers conventions and setup for whoever (human or
+Claude) is writing code here.
 
 ## Design system
 
 **Read [docs/DESIGN_SYSTEM.md](./docs/DESIGN_SYSTEM.md) before writing any
-styling or component code.** Zurynn has two registers sharing one token
-spine: **Zurynn Home** (parent-facing — Fraunces/Public Sans, muted
-ink/paper/slate) and **Zurynn World** (kid-facing — Fredoka/Nunito, bright
-sun/cream). Check the audience before styling a screen: parent-facing →
-Home, child-facing → World. The `design-reference/zurynn-*.html` files are
-static layout/spacing references — don't copy their raw markup, they
-predate the Next.js/Tailwind implementation. Tokens live in
-`src/styles/tokens.css` (imported by `globals.css`, exposed as Tailwind
-utilities like `bg-ink`, `font-display`, `rounded-pill` via `@theme
-inline`).
+styling or component code.** Zurynn is **one unified design system** —
+Quicksand (headlines) / Inter (body), a Material-Design-3-style token set
+(primary/secondary/tertiary + surface-container tones, `outline`/
+`outline-variant`, `error`, `brand-green`/`brand-red`, `accent-purple`/
+`accent-yellow`), an 8px spacing scale, and a 5-tier radius scale
+(`radius-sm/md/lg/xl/pill`). There is no separate parent/kid register
+anymore — the same tokens and components serve every screen, parent-facing
+or child-facing. Tokens live in `src/styles/tokens.css` (raw values,
+imported by `globals.css`), exposed as Tailwind utilities like
+`bg-primary`, `text-on-surface-variant`, `rounded-xl`, `shadow-card`,
+`font-display` via `@theme inline`.
 
-**Imagery (design doc §5):** real subject photos live in
-`public/images/subjects/` (also mirrored in `design-reference/images/` so
-the reference HTML stays viewable standalone — the design doc's own
-instructions say to move rather than duplicate, but keeping the reference
-self-contained was worth the ~700KB). Every subject that has a real photo
-gets a `photo-card` (full-bleed photo, Ink→subject-color duotone wash at
-`mix-blend-mode: multiply` ~28% opacity, caption strip). A subject with no
-photo yet gets an `illus-card` (inline SVG, same card shape/caption, small
-"Illustrated" badge) instead — never stock photography, never base64. Built
-as `src/components/SubjectPhoto.tsx` (`SubjectPhoto` = `photo-card`,
-`SubjectPhotoAccent` = the small circular variant used lower on the landing
-page) — the `illus-card` fallback isn't built yet since every subject in
-use today already has a real photo; add it when one doesn't.
+**Imagery:** real subject photos live in `public/images/subjects/`. Every
+subject that has a real photo gets a `photo-card` (full-bleed photo, a
+subject-color duotone wash at `mix-blend-mode: multiply` ~28% opacity,
+caption strip). A subject with no photo yet gets an `illus-card` (inline
+SVG, same card shape/caption, small "Illustrated" badge) instead — never
+stock photography, never base64. Built as `src/components/SubjectPhoto.tsx`
+(`SubjectPhoto` = `photo-card`, `SubjectPhotoAccent` = the small circular
+variant used lower on the landing page) — the `illus-card` fallback isn't
+built yet since every subject in use today already has a real photo; add it
+when one doesn't.
 
 Of the 10 photos in `public/images/subjects/`, only 5 are wired up (on the
 `/` landing page, `src/app/page.tsx`) today: harvest, active-living,
@@ -178,14 +176,16 @@ for local dev.
 
 ## Routes
 
-- `/` — public marketing landing page (`src/app/page.tsx`, matches
-  `design-reference/zurynn-landing-page.html`). Always renders for everyone;
-  the nav CTA swaps to "Go to Zurynn" (→ `/home` or `/kid`) instead of
-  "Log in" / "Get started" when a session exists, but it never redirects
-  away — this is a public page, not an auth gate.
+- `/` — public marketing landing page (`src/app/page.tsx`). Always renders
+  for everyone; the nav CTA swaps to "Go to Zurynn" (→ `/home` or `/kid`)
+  instead of "Log in" / "Get started" when a session exists, but it never
+  redirects away — this is a public page, not an auth gate.
 - `/home` — the authenticated "Who's learning today?" child picker (what
   used to live at `/`). All post-auth redirects (login, signup, add child,
   device auto-login) land here now, not on `/`.
+- `/settings` — parent-only settings page (currently just the
+  `requireLoginBeforePicker` toggle, moved off `/home`). Linked from the
+  gear icon on `/home`'s child-picker card and from the curriculum sidebar.
 - `/login`, `/signup`, `/children/new`, `/kid` — unchanged.
 - `/children/[id]/curriculum` — sidebar-shell layout
   (`src/app/children/[id]/curriculum/layout.tsx`) + a "Dashboard" overview
@@ -203,8 +203,10 @@ for local dev.
 
 ## Phase status
 
-**Phase 1 (Foundation)** and the Zurynn Home/World visual design system are
-complete and verified end-to-end locally.
+**Phase 1 (Foundation)** and the Zurynn Homeschooler visual design system
+(re-themed from an earlier two-register Zurynn Home/World system to today's
+single unified system, see "Design system" above) are complete and verified
+end-to-end locally.
 
 **Phase 2 (Child & grade registration)** was effectively delivered inside
 Phase 1's build (signup, add-child with grade + PIN) — not yet built:

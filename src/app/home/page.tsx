@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { Plus, Settings } from "lucide-react";
 import { getSession, isDeviceAutoLoginEligible } from "@/lib/auth";
-import { logoutAction, updateRequireLoginBeforePicker } from "@/lib/actions";
+import { logoutAction } from "@/lib/actions";
 import { prisma } from "@/lib/prisma";
 import { ChildPicker } from "@/components/ChildPicker";
 
@@ -29,52 +30,74 @@ export default async function HomePage() {
   ]);
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col gap-8 bg-paper px-6 py-10">
-      <div className="flex items-center justify-between">
-        <div>
-          <div className="font-display text-lg font-bold">
-            Zurynn<span className="text-waypoint">.</span>
-          </div>
-          <h1 className="mt-1 font-display text-2xl font-semibold">Who&apos;s learning today?</h1>
+    <div className="flex min-h-screen flex-col bg-surface">
+      <nav className="flex items-center justify-between border-b border-outline-variant bg-surface-container-lowest px-6 py-4">
+        <div className="font-display text-xl font-bold text-primary">Zurynn</div>
+        <div className="flex items-center gap-4 text-sm">
+          <span className="text-on-surface-variant">{parent.email}</span>
+          <form action={logoutAction}>
+            <button type="submit" className="font-semibold text-primary hover:underline">
+              Sign out
+            </button>
+          </form>
         </div>
-        <form action={logoutAction}>
-          <button type="submit" className="text-sm text-slate underline hover:text-ink">
-            Sign out ({parent.email})
-          </button>
-        </form>
-      </div>
+      </nav>
 
-      <ChildPicker childProfiles={children} />
+      <main className="mx-auto w-full max-w-4xl flex-1 px-6 py-10">
+        <div
+          className="rounded-xl p-8 md:p-10"
+          style={{
+            background: "linear-gradient(120deg, var(--surface-soft-purple), var(--surface))",
+          }}
+        >
+          <h1 className="mb-6 font-display text-[32px] font-bold leading-[1.2] text-primary">
+            Who&apos;s learning today?
+          </h1>
 
-      <div className="flex items-center justify-between border-t border-rule pt-5 text-sm">
-        <div className="flex gap-4">
-          <Link href="/children/new" className="font-semibold text-waypoint hover:underline">
-            + Add a child
-          </Link>
-          <Link href="/subjects" className="font-semibold text-slate hover:text-ink">
+          <ChildPicker childProfiles={children} />
+
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-outline-variant/50 pt-5 text-sm">
+            <Link
+              href="/children/new"
+              className="flex items-center gap-1.5 font-semibold text-on-surface hover:text-primary"
+            >
+              <Plus size={16} strokeWidth={2.5} aria-hidden />
+              Add a child
+            </Link>
+            <Link
+              href="/settings"
+              className="flex items-center gap-1.5 font-semibold text-on-surface hover:text-primary"
+            >
+              <Settings size={16} strokeWidth={2.5} aria-hidden />
+              Parent Settings
+            </Link>
+          </div>
+        </div>
+
+        <div className="mt-6 flex gap-5 text-sm">
+          <Link
+            href="/subjects"
+            className="font-semibold text-on-surface-variant hover:text-primary"
+          >
             Subjects
           </Link>
-          <Link href="/curriculum/uploads" className="font-semibold text-slate hover:text-ink">
+          <Link
+            href="/curriculum/uploads"
+            className="font-semibold text-on-surface-variant hover:text-primary"
+          >
             Custom curriculum
           </Link>
         </div>
-        <form action={updateRequireLoginBeforePicker} className="flex items-center gap-2 text-slate">
-          <input
-            id="requireLogin"
-            name="requireLogin"
-            type="checkbox"
-            defaultChecked={parent.requireLoginBeforePicker}
-            className="accent-waypoint"
-          />
-          <label htmlFor="requireLogin">Require my password before this screen</label>
-          <button
-            type="submit"
-            className="rounded-sm border border-rule px-2.5 py-1 font-semibold text-ink hover:border-waypoint"
-          >
-            Save
-          </button>
-        </form>
-      </div>
-    </main>
+      </main>
+
+      <footer className="bg-inverse-surface px-6 py-6 text-inverse-on-surface">
+        <div className="mx-auto flex max-w-4xl items-center justify-between">
+          <span className="font-display text-base font-bold">Zurynn</span>
+          <span className="text-xs opacity-70">
+            © {new Date().getFullYear()} Zurynn Homeschooler. All rights reserved.
+          </span>
+        </div>
+      </footer>
+    </div>
   );
 }

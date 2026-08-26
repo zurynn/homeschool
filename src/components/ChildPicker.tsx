@@ -2,11 +2,18 @@
 
 import { useActionState, useState } from "react";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { loginChildAction } from "@/lib/actions";
 
 type Child = { id: string; name: string; grade: number };
 
-const AVATAR_COLORS = ["var(--meadow)", "var(--sky)", "var(--coral)", "var(--waypoint)"];
+const AVATAR_COLORS = [
+  "var(--primary)",
+  "var(--secondary)",
+  "var(--tertiary)",
+  "var(--brand-green)",
+  "var(--accent-purple)",
+];
 
 function ChildPinForm({ childId, name }: { childId: string; name: string }) {
   const boundAction = loginChildAction.bind(null, childId);
@@ -22,13 +29,13 @@ function ChildPinForm({ childId, name }: { childId: string; name: string }) {
         placeholder="PIN"
         required
         autoFocus
-        className="rounded-sm border-[1.5px] border-rule bg-white px-3 py-2.5 text-center text-sm text-ink focus:border-waypoint focus:outline-none"
+        className="min-h-12 rounded-md border-[1.5px] border-outline-variant bg-surface-container-lowest px-3 py-2.5 text-center text-base text-on-surface focus:border-primary focus:outline-none"
       />
-      {state?.error && <p className="text-xs text-coral">{state.error}</p>}
+      {state?.error && <p className="text-xs text-error">{state.error}</p>}
       <button
         type="submit"
         disabled={pending}
-        className="rounded-pill bg-sun py-2.5 text-sm font-bold text-[#4A2600] transition-opacity disabled:opacity-60"
+        className="min-h-14 rounded-md bg-primary text-sm font-bold text-on-primary transition-colors hover:bg-primary-container disabled:opacity-60"
       >
         {pending ? "Checking…" : `Continue as ${name}`}
       </button>
@@ -41,9 +48,9 @@ export function ChildPicker({ childProfiles }: { childProfiles: Child[] }) {
 
   if (childProfiles.length === 0) {
     return (
-      <p className="text-sm text-slate">
+      <p className="text-sm text-on-surface-variant">
         No child profiles yet.{" "}
-        <Link href="/children/new" className="font-bold text-waypoint hover:underline">
+        <Link href="/children/new" className="font-bold text-primary hover:underline">
           Add one
         </Link>
         .
@@ -52,35 +59,43 @@ export function ChildPicker({ childProfiles }: { childProfiles: Child[] }) {
   }
 
   return (
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {childProfiles.map((child, i) => (
         <div
           key={child.id}
-          className="rounded-md border border-rule bg-white p-5 text-center"
+          className="flex flex-col items-center rounded-xl bg-surface-container-lowest p-6 text-center"
+          style={{ boxShadow: "var(--shadow-card)" }}
         >
           <div
-            className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full font-bold text-white"
+            className="mb-3 flex h-16 w-16 items-center justify-center rounded-full text-xl font-bold text-white"
             style={{ background: AVATAR_COLORS[i % AVATAR_COLORS.length] }}
           >
             {child.name.charAt(0).toUpperCase()}
           </div>
-          <p className="mb-1 font-display text-[15px] font-semibold">{child.name}</p>
-          <p className="mb-4 text-xs text-slate">Grade {child.grade}</p>
-          {selected?.id === child.id ? (
-            <ChildPinForm childId={child.id} name={child.name} />
-          ) : (
-            <button
-              onClick={() => setSelected(child)}
-              className="rounded-pill border-[1.5px] border-rule px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-sun"
-            >
-              Select
-            </button>
-          )}
+          <p className="mb-2 font-display text-lg font-semibold text-on-surface">{child.name}</p>
+          <span className="mb-4 rounded-pill bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
+            Grade {child.grade}
+          </span>
+
+          <div className="w-full">
+            {selected?.id === child.id ? (
+              <ChildPinForm childId={child.id} name={child.name} />
+            ) : (
+              <button
+                onClick={() => setSelected(child)}
+                className="min-h-14 w-full rounded-md bg-primary text-sm font-bold text-on-primary transition-colors hover:bg-primary-container"
+              >
+                Select {child.name}
+              </button>
+            )}
+          </div>
+
           <Link
             href={`/children/${child.id}/curriculum`}
-            className="mt-3 block text-xs font-semibold text-slate underline hover:text-ink"
+            className="mt-3 flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
           >
             Curriculum
+            <ArrowRight size={14} strokeWidth={2.5} aria-hidden />
           </Link>
         </div>
       ))}

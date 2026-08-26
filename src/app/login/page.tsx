@@ -16,7 +16,7 @@ export default function LoginPage() {
         <div
           className="absolute inset-0"
           style={{
-            background: "linear-gradient(155deg, var(--ink) 10%, var(--xp) 115%)",
+            background: "linear-gradient(155deg, var(--primary) 10%, var(--secondary) 115%)",
             mixBlendMode: "multiply",
             opacity: 0.86,
           }}
@@ -29,45 +29,45 @@ export default function LoginPage() {
           }}
         />
 
-        <div className="relative z-10 font-display text-xl font-bold">
-          Zurynn<span className="text-sun">.</span>
-        </div>
+        <div className="relative z-10 font-display text-xl font-bold">Zurynn</div>
 
         <div className="relative z-10 max-w-[380px]">
-          <h1 className="mb-3.5 font-display text-[42px] font-semibold leading-[1.1]">
+          <h1 className="mb-3.5 font-display text-[40px] font-bold leading-[1.2] tracking-[-0.02em]">
             Welcome back.
           </h1>
-          <p className="text-[15.5px] leading-[1.6] text-white/88">
+          <p className="text-lg leading-[1.6] text-white/88">
             Your family&apos;s plan remembers exactly where you left off — for you, and for
             them.
           </p>
         </div>
 
-        <div className="relative z-10 text-[12.5px] text-white/75">
+        <div className="relative z-10 text-sm text-white/75">
           No ads · Nothing about your kids for sale · Ever
         </div>
       </div>
 
-      <div className="flex flex-1 items-center justify-center bg-paper px-8 py-12">
+      <div className="flex flex-1 items-center justify-center bg-surface px-8 py-12">
         <div className="w-full max-w-[380px]">
-          <h2 className="mb-2.5 font-display text-[30px] font-semibold">Log in to Zurynn Home</h2>
-          <p className="mb-9 text-[14.5px] leading-relaxed text-slate">
+          <h2 className="mb-2.5 font-display text-2xl font-semibold">
+            Log in to Zurynn Homeschooler
+          </h2>
+          <p className="mb-9 text-base leading-relaxed text-on-surface-variant">
             Your family&apos;s dashboard — progress, plans, and every kid in one place.
           </p>
 
           <LoginForm />
 
-          <p className="mt-7 text-center text-[13.5px] text-slate">
+          <p className="mt-7 text-center text-sm text-on-surface-variant">
             New to Zurynn?{" "}
-            <Link href="/signup" className="font-bold text-waypoint hover:underline">
+            <Link href="/signup" className="font-bold text-primary hover:underline">
               Start your family&apos;s Zurynn →
             </Link>
           </p>
-          <p className="mt-3.5 text-center text-[12.5px] text-slate">
+          <p className="mt-3.5 text-center text-sm text-on-surface-variant">
             Just here to play?{" "}
             <Link
               href="/api/auto-login"
-              className="font-semibold text-slate underline decoration-rule hover:text-ink"
+              className="font-semibold text-on-surface-variant underline decoration-outline-variant hover:text-on-surface"
             >
               Enter your PIN →
             </Link>

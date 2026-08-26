@@ -42,14 +42,14 @@ export default async function SubjectCurriculumPage({
   return (
     <main className="mx-auto flex max-w-5xl flex-col gap-6 px-8 py-10">
       <div className="flex items-center gap-2.5">
-        <div className="flex h-9 w-9 items-center justify-center rounded-md bg-waypoint/10">
-          <span className="h-2.5 w-2.5 rounded-full bg-waypoint" />
+        <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary/10">
+          <span className="h-2.5 w-2.5 rounded-full bg-primary" />
         </div>
-        <h1 className="font-display text-2xl font-semibold">{subject.name}</h1>
+        <h1 className="font-display text-2xl font-semibold text-on-surface">{subject.name}</h1>
       </div>
 
       {expectations.length === 0 && added.length === 0 ? (
-        <p className="text-sm text-slate">
+        <p className="text-sm text-on-surface-variant">
           No {subject.name} expectations for Grade {child.grade} yet.
         </p>
       ) : (
@@ -67,13 +67,16 @@ export default async function SubjectCurriculumPage({
           ))}
 
           {added.map((o) => (
-            <div key={o.id} className="flex flex-col rounded-md border border-rule bg-white p-5">
-              <p className="mb-2 text-xs font-semibold text-meadow">Added by you</p>
-              <p className="flex-1 text-sm text-ink">{o.text}</p>
+            <div
+              key={o.id}
+              className="flex flex-col rounded-xl bg-surface-container-lowest p-5 shadow-card"
+            >
+              <p className="mb-2 text-xs font-semibold text-brand-green">Added by you</p>
+              <p className="flex-1 text-sm text-on-surface">{o.text}</p>
               <form action={removeOverride.bind(null, o.id)} className="mt-3">
                 <button
                   type="submit"
-                  className="text-xs font-semibold text-slate underline hover:text-ink"
+                  className="text-xs font-semibold text-on-surface-variant underline hover:text-on-surface"
                 >
                   Remove
                 </button>

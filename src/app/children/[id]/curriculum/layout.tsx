@@ -6,7 +6,13 @@ import { CurriculumSidebarNav } from "@/components/CurriculumSidebarNav";
 
 // Deterministic per-child avatar color (not list-index-based like
 // ChildPicker, since this sidebar only ever shows one child at a time).
-const AVATAR_COLORS = ["var(--meadow)", "var(--sky)", "var(--coral)", "var(--waypoint)"];
+const AVATAR_COLORS = [
+  "var(--primary)",
+  "var(--secondary)",
+  "var(--tertiary)",
+  "var(--brand-green)",
+  "var(--accent-purple)",
+];
 function avatarColorFor(id: string) {
   let sum = 0;
   for (let i = 0; i < id.length; i++) sum += id.charCodeAt(i);
@@ -31,13 +37,11 @@ export default async function ChildCurriculumLayout({
   if (!child || child.parentId !== session.parentId) redirect("/home");
 
   return (
-    <div className="flex min-h-screen bg-paper">
-      <aside className="flex w-64 flex-shrink-0 flex-col gap-6 border-r border-rule bg-white p-6">
-        <div className="font-display text-lg font-bold">
-          Zurynn<span className="text-waypoint">.</span>
-        </div>
+    <div className="flex min-h-screen bg-surface">
+      <aside className="flex w-64 flex-shrink-0 flex-col gap-6 border-r border-outline-variant bg-surface-container-lowest p-6">
+        <div className="font-display text-lg font-bold text-primary">Zurynn</div>
 
-        <div className="flex items-center gap-3 rounded-md border border-rule p-3">
+        <div className="flex items-center gap-3 rounded-md border border-outline-variant p-3">
           <div
             className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full font-bold text-white"
             style={{ background: avatarColorFor(child.id) }}
@@ -45,8 +49,8 @@ export default async function ChildCurriculumLayout({
             {child.name.charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0">
-            <p className="truncate text-sm font-bold text-ink">{child.name}</p>
-            <p className="text-xs text-slate">Grade {child.grade}</p>
+            <p className="truncate text-sm font-bold text-on-surface">{child.name}</p>
+            <p className="text-xs text-on-surface-variant">Grade {child.grade}</p>
           </div>
         </div>
 
@@ -58,11 +62,14 @@ export default async function ChildCurriculumLayout({
           <button
             type="button"
             disabled
-            className="w-full cursor-default rounded-pill bg-ink px-4 py-2.5 text-sm font-bold text-white opacity-90"
+            className="min-h-14 w-full cursor-default rounded-md bg-primary px-4 text-sm font-bold text-on-primary opacity-90"
           >
             Resume Lesson
           </button>
-          <Link href="/home" className="text-xs font-semibold text-slate hover:text-ink">
+          <Link
+            href="/settings"
+            className="text-xs font-semibold text-on-surface-variant hover:text-primary"
+          >
             Settings
           </Link>
         </div>

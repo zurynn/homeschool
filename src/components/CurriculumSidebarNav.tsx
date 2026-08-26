@@ -53,7 +53,9 @@ export function CurriculumSidebarNav({
           key={href}
           href={href}
           className={`flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-semibold transition-colors ${
-            active ? "bg-ink text-white" : "text-slate hover:bg-paper hover:text-ink"
+            active
+              ? "bg-primary text-on-primary"
+              : "text-on-surface-variant hover:bg-surface hover:text-on-surface"
           }`}
         >
           <Icon size={16} strokeWidth={2} aria-hidden />

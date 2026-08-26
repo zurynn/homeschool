@@ -28,10 +28,10 @@ export default async function CurriculumDashboardPage({
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-6 px-8 py-10">
       <div>
-        <h1 className="font-display text-2xl font-semibold">
+        <h1 className="font-display text-2xl font-semibold text-on-surface">
           {child.name}&apos;s curriculum
         </h1>
-        <p className="mt-1 text-sm text-slate">
+        <p className="mt-1 text-sm text-on-surface-variant">
           Grade {child.grade} — pick a subject to see expectations, or change what you&apos;ve
           skipped, replaced, or added.
         </p>
@@ -42,10 +42,10 @@ export default async function CurriculumDashboardPage({
           <Link
             key={s.id}
             href={`/children/${child.id}/curriculum/${s.slug}`}
-            className="rounded-md border border-rule bg-white p-5 transition-colors hover:border-waypoint"
+            className="rounded-xl bg-surface-container-lowest p-5 shadow-card transition-shadow hover:shadow-active"
           >
-            <p className="font-display text-base font-semibold">{s.name}</p>
-            <p className="mt-1 text-xs text-slate">
+            <p className="font-display text-base font-semibold text-on-surface">{s.name}</p>
+            <p className="mt-1 text-xs text-on-surface-variant">
               {s.expectations.length} expectation{s.expectations.length === 1 ? "" : "s"}
             </p>
           </Link>

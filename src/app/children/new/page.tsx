@@ -9,13 +9,13 @@ export default async function NewChildPage() {
   if (!session || session.childId) redirect("/login");
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col justify-center gap-6 bg-paper px-6 py-12">
-      <Link href="/home" className="text-sm font-semibold text-slate hover:text-ink">
+    <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col justify-center gap-6 bg-surface px-6 py-12">
+      <Link href="/home" className="text-sm font-semibold text-on-surface-variant hover:text-primary">
         ← Back
       </Link>
       <div>
-        <h1 className="mb-1 font-display text-2xl font-semibold">Add a child</h1>
-        <p className="text-sm text-slate">Set up a profile and PIN for your child.</p>
+        <h1 className="mb-1 font-display text-2xl font-semibold text-on-surface">Add a child</h1>
+        <p className="text-sm text-on-surface-variant">Set up a profile and PIN for your child.</p>
       </div>
       <NewChildForm action={addChildAction} />
     </main>
