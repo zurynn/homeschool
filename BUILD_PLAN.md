@@ -41,6 +41,8 @@ Cloud-hosted, multi-device web app for managing homeschooling across multiple ch
 
 **AI-generated lesson plans stay deferred to Phase 8.** Phase 3 only builds the data model and a manual-entry UI for parents to add/link resources themselves; see "Weekly AI-generated lesson plans" in the Future roadmap below — that's where Claude actually generates plan content, once the tutor/Claude integration work happens, so the AI plumbing isn't built twice.
 
+**UI:** a child's curriculum lives behind a per-child sidebar (subject nav) with each subject shown as a card grid — one card per expectation, matching an approved design mockup. Two of the mockup's elements (status badges like "Completed"/"In Progress", and a "Resume/Start/Review" action per card) depend on progress tracking (Phase 6) and real lesson content (Phase 5), neither of which exist yet. Those were built as clearly-marked, non-functional visual placeholders rather than either faking backend data or stripping the mockup down to less than what was asked for — see CLAUDE.md's "cosmetic-only placeholder elements" note for exactly what's real vs. decorative. **When Phase 5 and 6 land, replace these placeholders instead of building progress tracking/lesson-launch alongside them.**
+
 ## Worksheets & practice tests
 Structured question data (type, correct answer, difficulty tag) from the start — supports both PDF export and full on-screen interactive answering with auto-grading. The difficulty tag is included now to support adaptive difficulty later without reworking existing content.
 
@@ -48,7 +50,7 @@ Structured question data (type, correct answer, difficulty tag) from the start �
 
 1. **Foundation** — repo scaffold, Postgres schema, parent auth + child PIN system with admin toggle, PWA shell, DigitalOcean App Platform deploy pipeline wired to GitHub.
 2. **Child & grade registration** — parent creates child profiles, assigns grade, manages PINs.
-3. **Curriculum** — built-in Ontario library + custom upload/parse; per-child overlay for add/remove/replace of expectations; lightweight custom (non-Ontario) subjects; parent-added video/lesson-plan resources (see Curriculum section above for the full breakdown).
+3. **Curriculum** — built-in Ontario library + custom upload/parse; per-child overlay for add/remove/replace of expectations; lightweight custom (non-Ontario) subjects; parent-added video/lesson-plan resources; sidebar + card-grid UI (see Curriculum section above for the full breakdown).
 4. **Video resources** — admin curation of vetted YouTube links per curriculum area. Parents can additionally attach their own per item as of Phase 3 — this phase is about the admin-curated default layer specifically.
 5. **Teaching examples & worksheets** — Claude-generated explanations, examples, worksheets/tests; PDF export + interactive on-screen answering with auto-grading.
 6. **Progress tracking** — auto-graded and manually logged activities roll up into mastery status per child, per curriculum expectation.

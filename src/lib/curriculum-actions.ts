@@ -35,7 +35,7 @@ export async function toggleSkipExpectation(childId: string, expectationId: stri
     });
   }
 
-  revalidatePath(`/children/${childId}/curriculum`);
+  revalidatePath("/children/[id]/curriculum", "layout");
 }
 
 export async function addCustomExpectation(
@@ -62,7 +62,7 @@ export async function addCustomExpectation(
     },
   });
 
-  revalidatePath(`/children/${childId}/curriculum`);
+  revalidatePath("/children/[id]/curriculum", "layout");
   return undefined;
 }
 
@@ -93,7 +93,7 @@ export async function replaceExpectation(
     });
   }
 
-  revalidatePath(`/children/${childId}/curriculum`);
+  revalidatePath("/children/[id]/curriculum", "layout");
   return undefined;
 }
 
@@ -111,7 +111,7 @@ export async function removeOverride(overrideId: string) {
   if (!override || override.child.parentId !== session.parentId) return;
 
   await prisma.childCurriculumOverride.delete({ where: { id: overrideId } });
-  revalidatePath(`/children/${override.childId}/curriculum`);
+  revalidatePath("/children/[id]/curriculum", "layout");
 }
 
 export async function addCustomSubject(
@@ -210,8 +210,9 @@ export async function addResource(
     revalidatePath("/subjects");
   } else {
     // Expectations are shared across the family's children, not tied to one
-    // — revalidate every child's curriculum page rather than a single path.
-    revalidatePath("/children/[id]/curriculum", "page");
+    // — revalidate every child's curriculum layout (covers the dashboard
+    // and every subject subpage beneath it) rather than a single path.
+    revalidatePath("/children/[id]/curriculum", "layout");
   }
   return undefined;
 }
@@ -230,6 +231,6 @@ export async function removeResource(id: string) {
   if (resource.customSubjectId) {
     revalidatePath("/subjects");
   } else {
-    revalidatePath("/children/[id]/curriculum", "page");
+    revalidatePath("/children/[id]/curriculum", "layout");
   }
 }

@@ -61,8 +61,8 @@ implements: **`CurriculumExpectation` rows (the shared Ontario library) are
 never mutated by a parent's per-child changes.** A child's actual working
 curriculum is always base library + that child's `ChildCurriculumOverride`
 rows (`SKIP` / `REPLACE` / `ADD`), computed at read time in
-`src/app/children/[id]/curriculum/page.tsx` — don't add a code path that
-writes to `CurriculumExpectation` from a per-child action.
+`src/app/children/[id]/curriculum/[subject]/page.tsx` — don't add a code
+path that writes to `CurriculumExpectation` from a per-child action.
 
 `CustomSubject` (skills-based, non-Ontario — cooking, music, etc.) is
 deliberately lightweight: name/description/resources only, no worksheet or
@@ -77,6 +77,18 @@ AI-generated lesson plans are explicitly out of scope here — deferred to
 Phase 8; this phase only has the manual add/link UI. **No resource-adding UI
 has been built yet** — `Resource` exists in the schema but there's no
 server action or form for it yet, only for expectations/overrides/subjects.
+
+**The `/children/[id]/curriculum` UI has cosmetic-only placeholder
+elements that are not real data.** `ExpectationCard.tsx`'s status badges
+(Skipped is real; "Completed"/"Next Up"/"In Progress" are not — see
+`placeholderStatus()`'s comment) and the "Start"/"Review" button, plus the
+sidebar's "Resume Lesson" button in `layout.tsx`, exist purely so the page
+matches an approved design mockup ahead of Phase 5 (lesson content) and
+Phase 6 (progress tracking) actually being built. None of it is persisted
+or wired to anything — the buttons have no `href`/`onClick` on purpose.
+**When Phase 5/6 land, replace these, don't build alongside them** — the
+whole point of keeping them unwired was to avoid two competing "is this
+lesson done" signals later.
 
 ## PWA service worker — dev vs prod
 
@@ -96,7 +108,10 @@ devtools before assuming the code is wrong.
 
 - **Framework:** Next.js 16 (App Router, TypeScript, `src/` dir), deployed to
   DigitalOcean App Platform from `main` (`.do/app.yaml`).
-- **Styling:** Tailwind CSS v4.
+- **Styling:** Tailwind CSS v4. **Icons:** `lucide-react` — the only icon
+  library in the app, introduced for the curriculum sidebar/cards; every
+  earlier screen is text/color-only by design, so reach for lucide rather
+  than hand-rolling inline SVGs when a new screen needs icons.
 - **Package manager:** npm — stick to `npm`, don't introduce pnpm/yarn
   lockfiles.
 - **Database:** DigitalOcean Managed Postgres in production, Docker Postgres
@@ -172,9 +187,14 @@ for local dev.
   used to live at `/`). All post-auth redirects (login, signup, add child,
   device auto-login) land here now, not on `/`.
 - `/login`, `/signup`, `/children/new`, `/kid` — unchanged.
-- `/children/[id]/curriculum` — a child's Ontario expectations for their
-  grade plus their overrides (skip/replace/add). Linked from each child card
-  on `/home`.
+- `/children/[id]/curriculum` — sidebar-shell layout
+  (`src/app/children/[id]/curriculum/layout.tsx`) + a "Dashboard" overview
+  page listing subjects with real expectation counts. Linked from each
+  child card on `/home`.
+- `/children/[id]/curriculum/[subject]` — one subject's expectations as a
+  card grid (`ExpectationCard`), looked up by `Subject.slug`. This is
+  where Skip/Replace/Resources/add-custom-expectation actually live now —
+  the Dashboard page above is just a subject picker.
 - `/subjects` — the signed-in parent's custom (non-Ontario) subjects list +
   create form. Linked from `/home`.
 - `/curriculum/uploads` — upload a curriculum PDF for Claude to parse into

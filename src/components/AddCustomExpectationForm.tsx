@@ -3,37 +3,28 @@
 import { useActionState } from "react";
 import { addCustomExpectation } from "@/lib/curriculum-actions";
 
-type Subject = { id: string; name: string };
-
 export function AddCustomExpectationForm({
   childId,
-  subjects,
+  subjectId,
+  subjectName,
 }: {
   childId: string;
-  subjects: Subject[];
+  subjectId: string;
+  subjectName: string;
 }) {
   const boundAction = addCustomExpectation.bind(null, childId);
   const [state, formAction, pending] = useActionState(boundAction, undefined);
 
   return (
     <form action={formAction} className="rounded-md border border-rule bg-white p-5">
-      <h3 className="mb-3 font-display text-base font-semibold">Add something not on this list</h3>
+      <h3 className="mb-3 font-display text-base font-semibold">
+        Add something not on this list
+      </h3>
       <div className="mb-3 flex flex-col gap-3 sm:flex-row">
-        <select
-          name="subjectId"
-          required
-          defaultValue=""
-          className="rounded-sm border-[1.5px] border-rule bg-white px-3 py-2.5 text-sm text-ink focus:border-waypoint focus:outline-none sm:w-56"
-        >
-          <option value="" disabled>
-            Subject
-          </option>
-          {subjects.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
+        <input type="hidden" name="subjectId" value={subjectId} />
+        <span className="flex items-center rounded-sm border-[1.5px] border-rule bg-paper px-3 py-2.5 text-sm text-slate sm:w-56">
+          {subjectName}
+        </span>
         <input
           name="text"
           required
