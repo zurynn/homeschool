@@ -79,17 +79,16 @@ added via `prisma/seed.ts` or Prisma Studio, not through any UI — there's no
 notion of "admin" anywhere in the app yet. A real admin-gated UI for this,
 extended to worksheets/lesson plans, is scoped as Phase 6.
 
-**The `/children/[id]/curriculum` UI has cosmetic-only placeholder
-elements that are not real data.** `ExpectationCard.tsx`'s status badges
-(Skipped is real; "Completed"/"Next Up"/"In Progress" are not — see
-`placeholderStatus()`'s comment) and the "Start"/"Review" button, plus the
-sidebar's "Resume Lesson" button in `layout.tsx`, exist purely so the page
-matches an approved design mockup ahead of Phase 5 (lesson content) and
-Phase 7 (progress tracking) actually being built. None of it is persisted
-or wired to anything — the buttons have no `href`/`onClick` on purpose.
-**When Phase 5/7 land, replace these, don't build alongside them** — the
-whole point of keeping them unwired was to avoid two competing "is this
-lesson done" signals later.
+**The `/children/[id]/curriculum` UI's status badges and buttons are real,
+not placeholders (Phase 5 replaced the earlier cosmetic-only versions).**
+`ExpectationCard.tsx` takes a `worksheetStatus` prop computed by the caller
+from the child's latest `Worksheet` row per expectation — "Not Started" /
+"In Progress" / "Completed · N/total" all reflect real state, and the
+button links to `/worksheets/[id]` (parent read-only view) instead of doing
+nothing. Same for the curriculum sidebar's "Resume Lesson" in `layout.tsx`
+— it's a real link to the child's in-progress (`READY`) worksheet, or
+omitted entirely if there isn't one. See "Teaching examples & worksheets
+(Phase 5)" below for how worksheets themselves work.
 
 ## PWA service worker — dev vs prod
 
@@ -215,7 +214,7 @@ end-to-end locally.
 Phase 1's build (signup, add-child with grade + PIN) — not yet built:
 editing a child's grade, resetting a PIN, or removing a profile.
 
-**Phase 3 (Curriculum) is in progress.** Done: schema + seed data (7
+**Phase 3 (Curriculum) is done.** Schema + seed data (7
 subjects, Mathematics/Language expectations for grades 1 and 3 only — a
 representative subset, not the full Ontario library), the full per-child
 overlay (skip/restore, replace/edit/revert, add/remove custom expectations)
@@ -253,10 +252,73 @@ Two things worth knowing if you touch this:
   scheme. The skip count surfaces to the parent via `CurriculumUpload.errorMessage`
   (doubles as an informational note on success, not just failure — no
   separate field for that yet).
-- **Not tested end-to-end.** No live `ANTHROPIC_API_KEY` or `DO_SPACES_*`
-  credentials exist in this dev environment. What *is* verified: compiles,
-  the page renders, the PDF-only client-side rejection works, and the
-  Spaces-not-configured failure path fails cleanly (clear user-facing
-  error, full error logged server-side via `console.error`, no orphan
-  `CurriculumUpload` row since the failure happens before that row is
-  created). The actual Claude parsing call has never run.
+- **Verified end-to-end** with real `ZURYNN_ANTHROPIC_API_KEY`/`DO_SPACES_*`
+  credentials: Spaces upload, the Claude parse call, and the DB writes all
+  confirmed working against real test documents.
+- **Subject matching prefers an exact slug match over a name-based upsert.**
+  `parseCurriculumPdf` is given the live list of existing `Subject`
+  slugs/names and returns `subjectSlug` (set only when it recognizes an
+  existing subject) alongside `subjectName`; the action tries
+  `findUnique({slug})` first, falling back to the name-based upsert only for
+  genuinely new subjects. Without this, a differently-phrased subject in an
+  uploaded document (e.g. "Science and Technology" vs. the seeded "Science &
+  Technology") would silently fork into a near-duplicate `Subject` row
+  instead of reusing the existing one — verified against both a
+  differently-worded existing subject and a genuinely new one (a Mandarin
+  test document, correctly not folded into Core French).
+- Server-side Claude calls (this file and `src/lib/worksheet-generator.ts`/
+  `worksheet-grader.ts`) read `ZURYNN_ANTHROPIC_API_KEY`, not
+  `ANTHROPIC_API_KEY` — see the comment in `.env.example` for why (a
+  system-level `ANTHROPIC_API_KEY` can silently shadow `.env`'s value, since
+  Next.js's env loading never overwrites an already-set process variable).
+
+**Phase 4 (Video resources) was skipped for now** in favor of Phase 5 — the
+admin-curated default resource layer described in the `Resource` section
+above is still seed/script-only, no UI. Revisit alongside Phase 6.
+
+**Phase 5 (Teaching examples & worksheets) is done and verified
+end-to-end**, including live Claude generation/grading against a real API
+key. Worksheets are **child-driven, not parent-started** — a parent manages
+curriculum (skip/replace/resources) on `/children/[id]/curriculum`, but a
+child does the actual lesson via their own PIN-scoped session:
+`/kid` (subject picker) → `/kid/[subject]` (expectation list, real
+Start/Continue/Review state) → `/worksheets/[id]` (interactive form when
+`READY` and owned by that child; read-only results for anyone else who owns
+it, i.e. the parent).
+
+- **`Worksheet` model** (`prisma/schema.prisma`): one row per generation —
+  a child can have many over time per expectation (a "Try again" always
+  generates fresh, never reuses), so callers always want the latest. Stores
+  `questions`/`answers`/`results` as `Json` rather than relational tables —
+  deliberately, to keep this phase's scope contained; revisit if per-question
+  analytics become a real requirement later (e.g. for Phase 7).
+- **Generation** (`src/lib/worksheet-generator.ts`, `generateWorksheet`) —
+  same forced-tool-use Anthropic SDK pattern as `curriculum-parser.ts`.
+  Produces a short teaching explanation plus 5-6 questions mixing
+  `MULTIPLE_CHOICE`, `SHORT_ANSWER`, and `FREE_RESPONSE` (the latter carries
+  a `rubric` instead of a single correct answer).
+- **Grading** (`src/lib/worksheet-grader.ts`) — `MULTIPLE_CHOICE`/
+  `SHORT_ANSWER` are graded with plain normalized-string comparison, no API
+  call. `FREE_RESPONSE` questions are graded with **one batched Claude call
+  per submission** (`gradeFreeResponses`, matched back by question `id`, not
+  array order) — not one call per question, to keep cost/latency bounded.
+- **Error handling matters here more than elsewhere in the app**: unlike a
+  parent-facing form where a failure just shows an inline error, worksheet
+  generation/grading happens inside redirect-driven fire-and-forget actions
+  (`startWorksheet`/`retryWorksheet` in `src/lib/worksheet-actions.ts`) that
+  a *child* is waiting on. Both wrap their Claude calls in try/catch — a
+  generation failure redirects back to `/kid/[subject]?worksheetError=1`
+  (rendered as a plain-language banner) instead of throwing into Next.js's
+  generic error page, and no `Worksheet` row is created on failure. A
+  grading failure in `submitWorksheet` returns `{error}` without marking the
+  worksheet `SUBMITTED`, so the child can just resubmit rather than being
+  stuck with an ungraded, unretriable worksheet.
+- **PDF export** (`src/lib/pdf/worksheet-pdf.tsx`, `@react-pdf/renderer`;
+  route: `src/app/api/worksheets/[id]/pdf/route.tsx`) — questions on the
+  first page(s), full answer key on the last page, same convention as the
+  `homeschool-practice-questions` skill's output. Accessible to the owning
+  child or the owning parent, same combined auth check as the worksheet page.
+- **`getEffectiveExpectations`** (`src/lib/curriculum-query.ts`) — the
+  SKIP/REPLACE override-resolution logic, extracted out of the parent
+  subject page so both it and the new child-facing `/kid/[subject]` page
+  share one implementation instead of two copies drifting apart.

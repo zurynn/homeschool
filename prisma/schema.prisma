@@ -50,6 +50,9 @@ model Child {
   // every child of the owning parent (see CustomSubject.children below).
   customSubjects      CustomSubject[]
 
+  // Teaching examples & worksheets (Phase 5)
+  worksheets Worksheet[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -107,8 +110,9 @@ model CurriculumExpectation {
   uploadedByParent   Parent? @relation(fields: [uploadedByParentId], references: [id], onDelete: Cascade)
   sourceLabel        String?
 
-  overrides ChildCurriculumOverride[]
-  resources Resource[]
+  overrides  ChildCurriculumOverride[]
+  resources  Resource[]
+  worksheets Worksheet[]
 
   createdAt DateTime @default(now())
 
@@ -228,4 +232,58 @@ model CurriculumUpload {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Teaching examples & worksheets (Phase 5) — Claude-generated explanation +
+// questions for one child, one expectation, at a point in time. Child-taken
+// via /kid, not parent-taken — see BUILD_PLAN.md "Teaching examples &
+// worksheets". A child can have many Worksheet rows per expectation over
+// time (a "try again" always generates a fresh one); callers always want
+// the latest, hence no unique constraint here.
+// ---------------------------------------------------------------------------
+
+enum WorksheetQuestionType {
+  MULTIPLE_CHOICE
+  SHORT_ANSWER
+  FREE_RESPONSE
+}
+
+enum WorksheetStatus {
+  READY // generated, not yet submitted
+  SUBMITTED // answered and graded
+}
+
+model Worksheet {
+  id      String @id @default(cuid())
+  childId String
+  child   Child  @relation(fields: [childId], references: [id], onDelete: Cascade)
+
+  curriculumExpectationId String
+  curriculumExpectation   CurriculumExpectation @relation(fields: [curriculumExpectationId], references: [id], onDelete: Cascade)
+
+  // 1-3. Hook for the (unscheduled) adaptive-difficulty future item — no
+  // picker UI yet, every worksheet generates at the default.
+  difficulty Int @default(2)
+
+  // Claude-generated teaching explanation/example shown before the questions.
+  explanation String
+
+  // GeneratedQuestion[] — typed in src/lib/worksheet-generator.ts.
+  questions Json
+
+  // Record<questionId, string>. Null until submitted.
+  answers Json?
+  // Record<questionId, {correct: boolean; feedback?: string}>. Null until graded.
+  results Json?
+
+  score          Int?
+  totalQuestions Int
+
+  status WorksheetStatus @default(READY)
+
+  createdAt   DateTime  @default(now())
+  submittedAt DateTime?
+
+  @@index([childId, curriculumExpectationId])
 }

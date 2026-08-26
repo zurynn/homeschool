@@ -2,8 +2,9 @@ import { redirect, notFound } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { removeOverride } from "@/lib/curriculum-actions";
+import { getEffectiveExpectations } from "@/lib/curriculum-query";
 import { AddCustomExpectationForm } from "@/components/AddCustomExpectationForm";
-import { ExpectationCard } from "@/components/ExpectationCard";
+import { ExpectationCard, type WorksheetStatus } from "@/components/ExpectationCard";
 
 export default async function SubjectCurriculumPage({
   params,
@@ -20,24 +21,34 @@ export default async function SubjectCurriculumPage({
   const subject = await prisma.subject.findUnique({ where: { slug: subjectSlug } });
   if (!subject) notFound();
 
-  const [expectations, overrides] = await Promise.all([
-    prisma.curriculumExpectation.findMany({
-      where: { subjectId: subject.id, grade: child.grade },
-      orderBy: [{ strand: "asc" }, { code: "asc" }],
-      include: { resources: true },
+  const [effective, added] = await Promise.all([
+    getEffectiveExpectations(child.id, subject.id, child.grade),
+    prisma.childCurriculumOverride.findMany({
+      where: { childId: child.id, type: "ADD", subjectId: subject.id },
     }),
-    prisma.childCurriculumOverride.findMany({ where: { childId: child.id } }),
   ]);
 
-  const skippedIds = new Set(
-    overrides.filter((o) => o.type === "SKIP").map((o) => o.baseExpectationId),
-  );
-  const replacements = new Map(
-    overrides
-      .filter((o) => o.type === "REPLACE")
-      .map((o) => [o.baseExpectationId, { id: o.id, text: o.text ?? "" }]),
-  );
-  const added = overrides.filter((o) => o.type === "ADD" && o.subjectId === subject.id);
+  const latestWorksheets = await prisma.worksheet.findMany({
+    where: {
+      childId: child.id,
+      curriculumExpectationId: { in: effective.map((e) => e.expectation.id) },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+  const latestByExpectation = new Map<string, (typeof latestWorksheets)[number]>();
+  for (const w of latestWorksheets) {
+    if (!latestByExpectation.has(w.curriculumExpectationId)) {
+      latestByExpectation.set(w.curriculumExpectationId, w);
+    }
+  }
+  function worksheetStatusFor(expectationId: string): WorksheetStatus {
+    const w = latestByExpectation.get(expectationId);
+    if (!w) return { status: "not_started" };
+    if (w.status === "SUBMITTED") {
+      return { status: "submitted", worksheetId: w.id, score: w.score ?? 0, total: w.totalQuestions };
+    }
+    return { status: "ready", worksheetId: w.id };
+  }
 
   return (
     <main className="mx-auto flex max-w-5xl flex-col gap-6 px-8 py-10">
@@ -48,21 +59,21 @@ export default async function SubjectCurriculumPage({
         <h1 className="font-display text-2xl font-semibold text-on-surface">{subject.name}</h1>
       </div>
 
-      {expectations.length === 0 && added.length === 0 ? (
+      {effective.length === 0 && added.length === 0 ? (
         <p className="text-sm text-on-surface-variant">
           No {subject.name} expectations for Grade {child.grade} yet.
         </p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {expectations.map((exp, index) => (
+          {effective.map(({ expectation, skipped, replacementId, effectiveText }) => (
             <ExpectationCard
-              key={exp.id}
+              key={expectation.id}
               childId={child.id}
-              expectation={exp}
-              skipped={skippedIds.has(exp.id)}
-              replacement={replacements.get(exp.id) ?? null}
+              expectation={expectation}
+              skipped={skipped}
+              replacement={replacementId ? { id: replacementId, text: effectiveText } : null}
               currentParentId={session.parentId}
-              index={index}
+              worksheetStatus={worksheetStatusFor(expectation.id)}
             />
           ))}
 

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Pencil, ListChecks, ArrowRight } from "lucide-react";
 import { toggleSkipExpectation, removeOverride } from "@/lib/curriculum-actions";
 import { ReplaceExpectationForm } from "@/components/ReplaceExpectationForm";
@@ -21,17 +22,25 @@ type Expectation = {
   resources: Resource[];
 };
 
-// Cosmetic-only status badge — NOT real progress tracking (that's Phase 6,
-// unbuilt). "Skipped" reflects a real SKIP override. "Completed" is a loose
-// stand-in for "you customized this," not "the child finished it." The
-// Next Up / In Progress split is pure index-based rotation for visual
-// variety — no meaning behind it. Never persisted; recomputed on render.
-function placeholderStatus(skipped: boolean, replaced: boolean, index: number) {
+// Real worksheet state (Phase 5), computed by the caller from the child's
+// latest Worksheet row for this expectation — not a placeholder anymore.
+export type WorksheetStatus =
+  | { status: "not_started" }
+  | { status: "ready"; worksheetId: string }
+  | { status: "submitted"; worksheetId: string; score: number; total: number };
+
+function statusPill(skipped: boolean, worksheetStatus: WorksheetStatus) {
   if (skipped) return { label: "Skipped", className: "bg-surface-container text-on-surface-variant" };
-  if (replaced) return { label: "Completed", className: "bg-brand-green/10 text-brand-green" };
-  return index % 2 === 0
-    ? { label: "Next Up", className: "bg-surface-container text-on-surface-variant" }
-    : { label: "In Progress", className: "bg-secondary/10 text-secondary" };
+  if (worksheetStatus.status === "submitted") {
+    return {
+      label: `Completed · ${worksheetStatus.score}/${worksheetStatus.total}`,
+      className: "bg-brand-green/10 text-brand-green",
+    };
+  }
+  if (worksheetStatus.status === "ready") {
+    return { label: "In Progress", className: "bg-secondary/10 text-secondary" };
+  }
+  return { label: "Not Started", className: "bg-surface-container text-on-surface-variant" };
 }
 
 export function ExpectationCard({
@@ -40,16 +49,16 @@ export function ExpectationCard({
   skipped,
   replacement,
   currentParentId,
-  index,
+  worksheetStatus,
 }: {
   childId: string;
   expectation: Expectation;
   skipped: boolean;
   replacement: { id: string; text: string } | null;
   currentParentId: string;
-  index: number;
+  worksheetStatus: WorksheetStatus;
 }) {
-  const status = placeholderStatus(skipped, !!replacement, index);
+  const status = statusPill(skipped, worksheetStatus);
 
   return (
     <div className="flex flex-col rounded-xl bg-surface-container-lowest p-6 shadow-card">
@@ -117,17 +126,21 @@ export function ExpectationCard({
       </div>
 
       <div className="mt-4 flex items-center justify-between border-t border-outline-variant pt-3">
-        {/* Placeholder — no lesson content exists yet to resume/start/review
-            (Phase 5). Renders for visual completeness only, intentionally
-            not wired to anything. */}
-        <button
-          type="button"
-          disabled
-          className="ml-auto flex cursor-default items-center gap-1.5 rounded-pill bg-primary px-4 py-2 text-xs font-bold text-on-primary opacity-90"
-        >
-          {status.label === "Completed" ? "Review" : "Start"}
-          <ArrowRight size={13} strokeWidth={2} aria-hidden />
-        </button>
+        {/* Worksheets are child-driven via /kid, not started by the parent
+            here — this is a read-only view into what the child has done. */}
+        {worksheetStatus.status === "not_started" ? (
+          <span className="ml-auto text-xs font-semibold text-on-surface-variant">
+            Not started yet
+          </span>
+        ) : (
+          <Link
+            href={`/worksheets/${worksheetStatus.worksheetId}`}
+            className="ml-auto flex items-center gap-1.5 rounded-pill bg-primary px-4 py-2 text-xs font-bold text-on-primary transition-colors hover:bg-primary-container"
+          >
+            {worksheetStatus.status === "submitted" ? "View results" : "View progress"}
+            <ArrowRight size={13} strokeWidth={2} aria-hidden />
+          </Link>
+        )}
       </div>
     </div>
   );

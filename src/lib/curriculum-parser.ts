@@ -70,9 +70,9 @@ export async function parseCurriculumPdf(
   pdfBase64: string,
   existingSubjects: ExistingSubject[],
 ): Promise<ParsedExpectation[]> {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
+  const apiKey = process.env.ZURYNN_ANTHROPIC_API_KEY;
   if (!apiKey) {
-    throw new Error("ANTHROPIC_API_KEY is not configured.");
+    throw new Error("ZURYNN_ANTHROPIC_API_KEY is not configured.");
   }
 
   const anthropic = new Anthropic({ apiKey });

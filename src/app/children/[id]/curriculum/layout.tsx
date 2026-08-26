@@ -36,6 +36,12 @@ export default async function ChildCurriculumLayout({
   ]);
   if (!child || child.parentId !== session.parentId) redirect("/home");
 
+  const inProgressWorksheet = await prisma.worksheet.findFirst({
+    where: { childId: child.id, status: "READY" },
+    orderBy: { createdAt: "desc" },
+    include: { curriculumExpectation: { include: { subject: true } } },
+  });
+
   return (
     <div className="flex min-h-screen bg-surface">
       <aside className="flex w-64 flex-shrink-0 flex-col gap-6 border-r border-outline-variant bg-surface-container-lowest p-6">
@@ -57,15 +63,14 @@ export default async function ChildCurriculumLayout({
         <CurriculumSidebarNav childId={child.id} subjects={subjects} />
 
         <div className="mt-auto flex flex-col gap-3">
-          {/* Placeholder — no lesson content exists yet to resume (Phase 5).
-              Rendered for visual completeness only, intentionally not a link. */}
-          <button
-            type="button"
-            disabled
-            className="min-h-14 w-full cursor-default rounded-md bg-primary px-4 text-sm font-bold text-on-primary opacity-90"
-          >
-            Resume Lesson
-          </button>
+          {inProgressWorksheet && (
+            <Link
+              href={`/worksheets/${inProgressWorksheet.id}`}
+              className="flex min-h-14 w-full items-center justify-center rounded-md bg-primary px-4 text-center text-sm font-bold text-on-primary transition-colors hover:bg-primary-container"
+            >
+              Resume: {inProgressWorksheet.curriculumExpectation.subject.name}
+            </Link>
+          )}
           <Link
             href="/settings"
             className="text-xs font-semibold text-on-surface-variant hover:text-primary"
