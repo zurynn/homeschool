@@ -72,9 +72,12 @@ to specific `Child` rows (empty = visible to all of that parent's kids).
 admin-curated (Phase 4's default layer), set means a parent added it
 themselves — the two coexist, parent additions don't replace admin curation.
 AI-generated lesson plans are explicitly out of scope here — deferred to
-Phase 8; this phase only has the manual add/link UI. **No resource-adding UI
-has been built yet** — `Resource` exists in the schema but there's no
-server action or form for it yet, only for expectations/overrides/subjects.
+Phase 9. **The parent-facing add/remove UI is built** (`AddResourceForm.tsx`,
+`ResourceList.tsx`, ownership-checked so only the adding parent can remove
+their own). Admin-curated resources (`addedByParentId: null`) still only get
+added via `prisma/seed.ts` or Prisma Studio, not through any UI — there's no
+notion of "admin" anywhere in the app yet. A real admin-gated UI for this,
+extended to worksheets/lesson plans, is scoped as Phase 6.
 
 **The `/children/[id]/curriculum` UI has cosmetic-only placeholder
 elements that are not real data.** `ExpectationCard.tsx`'s status badges
@@ -82,9 +85,9 @@ elements that are not real data.** `ExpectationCard.tsx`'s status badges
 `placeholderStatus()`'s comment) and the "Start"/"Review" button, plus the
 sidebar's "Resume Lesson" button in `layout.tsx`, exist purely so the page
 matches an approved design mockup ahead of Phase 5 (lesson content) and
-Phase 6 (progress tracking) actually being built. None of it is persisted
+Phase 7 (progress tracking) actually being built. None of it is persisted
 or wired to anything — the buttons have no `href`/`onClick` on purpose.
-**When Phase 5/6 land, replace these, don't build alongside them** — the
+**When Phase 5/7 land, replace these, don't build alongside them** — the
 whole point of keeping them unwired was to avoid two competing "is this
 lesson done" signals later.
 
