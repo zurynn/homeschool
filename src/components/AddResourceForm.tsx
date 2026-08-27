@@ -2,15 +2,20 @@
 
 import { useActionState } from "react";
 import { addResource } from "@/lib/curriculum-actions";
+import { addAdminResource } from "@/lib/admin-actions";
 
 export function AddResourceForm({
   curriculumExpectationId,
   customSubjectId,
+  asAdmin = false,
 }: {
   curriculumExpectationId?: string;
   customSubjectId?: string;
+  asAdmin?: boolean;
 }) {
-  const boundAction = addResource.bind(null, { curriculumExpectationId, customSubjectId });
+  const boundAction = asAdmin
+    ? addAdminResource.bind(null, curriculumExpectationId!)
+    : addResource.bind(null, { curriculumExpectationId, customSubjectId });
   const [state, formAction, pending] = useActionState(boundAction, undefined);
 
   return (

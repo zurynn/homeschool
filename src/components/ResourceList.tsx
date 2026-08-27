@@ -1,4 +1,5 @@
 import { removeResource } from "@/lib/curriculum-actions";
+import { removeAdminResource } from "@/lib/admin-actions";
 
 type Resource = {
   id: string;
@@ -12,9 +13,11 @@ type Resource = {
 export function ResourceList({
   resources,
   currentParentId,
+  isAdmin = false,
 }: {
   resources: Resource[];
   currentParentId: string;
+  isAdmin?: boolean;
 }) {
   if (resources.length === 0) {
     return <p className="text-xs text-on-surface-variant">No resources yet.</p>;
@@ -49,6 +52,16 @@ export function ResourceList({
           </div>
           {r.addedByParentId === currentParentId && (
             <form action={removeResource.bind(null, r.id)} className="flex-shrink-0">
+              <button
+                type="submit"
+                className="font-semibold text-on-surface-variant underline hover:text-error"
+              >
+                Remove
+              </button>
+            </form>
+          )}
+          {isAdmin && r.addedByParentId === null && (
+            <form action={removeAdminResource.bind(null, r.id)} className="flex-shrink-0">
               <button
                 type="submit"
                 className="font-semibold text-on-surface-variant underline hover:text-error"

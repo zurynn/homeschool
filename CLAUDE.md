@@ -139,14 +139,40 @@ devtools before assuming the code is wrong.
 
 - Parent account = email/password, one row per family in `Parent`.
 - Each `Child` belongs to a `Parent` and has its own PIN.
-- `Parent.requireLoginBeforePicker` is the admin toggle from BUILD_PLAN.md.
-  When `false`, a device that has previously logged in as that parent
-  (remembered via the long-lived, non-sensitive `hs_device_parent` cookie)
-  skips straight to the child picker without re-entering the password —
-  children still need their PIN. This is a trust-the-shared-tablet model;
-  revisit if the "device" concept needs to be explicit/manageable by the
-  parent (e.g. a settings page listing/revoking remembered devices) rather
-  than implicit.
+- `Parent.requireLoginBeforePicker` is a device-remember toggle (not
+  related to the `role` field below, despite both once being called
+  "admin" in older docs/comments). When `false`, a device that has
+  previously logged in as that parent (remembered via the long-lived,
+  non-sensitive `hs_device_parent` cookie) skips straight to the child
+  picker without re-entering the password — children still need their
+  PIN. This is a trust-the-shared-tablet model; revisit if the "device"
+  concept needs to be explicit/manageable by the parent (e.g. a settings
+  page listing/revoking remembered devices) rather than implicit.
+
+## Role model (Phase 6)
+
+Three roles, layered on the existing `Parent`/`Child`/`Session` model —
+no separate `User` table, no rearchitecture:
+
+- **Admin** — `Parent.role === "ADMIN"`. Curates the shared curriculum
+  library (`Resource` rows with `addedByParentId: null`) via `/admin`,
+  gated in `src/app/admin/layout.tsx`. No self-serve way to become admin
+  by design — grant it by hand: `UPDATE "Parent" SET role = 'ADMIN' WHERE
+  email = '...'` (or via Prisma Studio, `npm run db:studio`).
+- **Parent** — `Parent.role === "PARENT"` (the `@default`). Manages their
+  own family: children, curriculum overrides, their own resources
+  (`addedByParentId` set to their own id).
+- **Kid** — not a `Parent` role at all. A session narrowed to a `Child`
+  (`session.childId` set) — exactly the same mechanism every route has
+  always checked (`if (!session || session.childId) redirect(...)` for
+  parent-only routes, the inverse for child-only ones like `/kid` and
+  `startWorksheet`/`retryWorksheet`/`submitWorksheet`). Nothing new here;
+  just naming what already existed as the third role.
+
+`src/lib/admin-actions.ts`'s `requireAdminSession()` is the admin
+equivalent of `curriculum-actions.ts`'s `requireOwnedChild` (parent-owned)
+and `worksheet-actions.ts`'s `requireOwningChildSession` (child-owned) —
+same locally-scoped-helper convention, just for the third ownership shape.
 
 ## Local development
 
@@ -202,6 +228,13 @@ for local dev.
 - `/curriculum/uploads` — upload a curriculum PDF for Claude to parse into
   the shared library, plus a list of past uploads with status. Linked from
   `/home`.
+- `/admin`, `/admin/resources`, `/admin/resources/[subject]` — admin-only
+  (see "Role model" above), gated once in `src/app/admin/layout.tsx` and
+  re-checked per page. Subject picker → every expectation for that subject
+  across all grades (unlike parent/kid views, which scope to one child's
+  grade) → `ResourceList`/`AddResourceForm` in admin mode
+  (`isAdmin`/`asAdmin` props) to curate `addedByParentId: null` resources.
+  Linked from `/home`'s nav, shown only when `parent.role === "ADMIN"`.
 
 ## Phase status
 
@@ -322,3 +355,17 @@ it, i.e. the parent).
   SKIP/REPLACE override-resolution logic, extracted out of the parent
   subject page so both it and the new child-facing `/kid/[subject]` page
   share one implementation instead of two copies drifting apart.
+
+**Phase 6 (Admin panel & shared resource curation) is done and verified
+end-to-end.** Adds the `Parent.role` field (see "Role model" above) and
+`/admin`, scoped to Resource curation only — worksheets are untouched, per
+the decision recorded in the Phase 6 plan not to build admin-authored
+worksheet templates (would need `Worksheet.childId` to become optional,
+and sits in tension with the "generated fresh" worksheet positioning).
+Verified live: an admin-added video resource on a Grade 1 Mathematics
+expectation showed up correctly on that grade's child session (`/kid`)
+and on the parent's curriculum page with the existing "(video, admin)"
+label; non-admin parent and child sessions both redirected away from
+every `/admin/*` route including deep links; `removeAdminResource`
+confirmed to only delete `addedByParentId: null` rows, leaving a
+same-expectation parent-added resource untouched.

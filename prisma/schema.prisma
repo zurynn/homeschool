@@ -11,13 +11,27 @@ datasource db {
   provider = "postgresql"
 }
 
+enum ParentRole {
+  ADMIN
+  PARENT
+}
+
 model Parent {
   id        String   @id @default(cuid())
   email     String   @unique
   passwordHash String
 
-  // Admin toggle: require parent login before the child profile picker,
-  // or let children go straight to PIN entry.
+  // Role model (Phase 6): ADMIN sees/manages the shared curriculum
+  // library (Resource rows with addedByParentId null); PARENT (default)
+  // manages their own family. "Kid" isn't a Parent role at all — it's a
+  // session narrowed to a Child (session.childId set), same as every
+  // other route already checks. No self-serve way to become ADMIN by
+  // design — grant it by hand via Prisma Studio.
+  role ParentRole @default(PARENT)
+
+  // Device-remember toggle: require parent login before the child
+  // profile picker, or let children go straight to PIN entry. Unrelated
+  // to the `role` field above despite both saying "admin" in old docs.
   requireLoginBeforePicker Boolean @default(true)
 
   children  Child[]
