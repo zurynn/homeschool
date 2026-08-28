@@ -1,11 +1,12 @@
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, Play, FileText } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getEffectiveExpectations } from "@/lib/curriculum-query";
 import { startWorksheet } from "@/lib/worksheet-actions";
 import { PendingButton } from "@/components/PendingButton";
+import { ChildResourceCard } from "@/components/ChildResourceCard";
 
 const buttonClassName =
   "flex w-full items-center justify-center gap-1.5 rounded-pill bg-primary px-4 py-2.5 text-xs font-bold text-on-primary transition-colors hover:bg-primary-container disabled:opacity-60";
@@ -94,34 +95,12 @@ export default async function KidSubjectPage({
                 <p className="mb-3 text-sm text-on-surface">{effectiveText}</p>
 
                 {expectation.resources.length > 0 && (
-                  <ul className="mb-3 flex flex-col gap-1.5">
-                    {expectation.resources.map((resource) =>
-                      resource.type === "VIDEO" ? (
-                        <li key={resource.id}>
-                          <a
-                            href={resource.url ?? "#"}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
-                          >
-                            <Play size={13} strokeWidth={2} aria-hidden />
-                            {resource.title}
-                          </a>
-                        </li>
-                      ) : (
-                        <li key={resource.id}>
-                          <details>
-                            <summary className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-primary">
-                              <FileText size={13} strokeWidth={2} aria-hidden />
-                              {resource.title}
-                            </summary>
-                            <p className="mt-1 whitespace-pre-wrap text-xs text-on-surface-variant">
-                              {resource.body}
-                            </p>
-                          </details>
-                        </li>
-                      ),
-                    )}
+                  <ul className="mb-3 flex flex-col gap-3">
+                    {expectation.resources.map((resource) => (
+                      <li key={resource.id}>
+                        <ChildResourceCard resource={resource} />
+                      </li>
+                    ))}
                   </ul>
                 )}
 

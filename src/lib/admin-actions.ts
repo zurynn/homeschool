@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { uploadResourceImageFromFormData } from "@/lib/resource-image";
 import type { ActionState } from "@/lib/actions";
 
 // Admin resources are always against the shared curriculum library, not a
@@ -33,21 +34,31 @@ export async function addAdminResource(
   });
   if (!expectation) return { error: "Not found." };
 
-  const type = formData.get("type") === "LESSON_PLAN" ? "LESSON_PLAN" : "VIDEO";
+  const typeRaw = formData.get("type");
+  const type = typeRaw === "LESSON_PLAN" ? "LESSON_PLAN" : typeRaw === "IMAGE" ? "IMAGE" : "VIDEO";
   const title = String(formData.get("title") ?? "").trim();
   const url = String(formData.get("url") ?? "").trim();
   const body = String(formData.get("body") ?? "").trim();
+  const caption = String(formData.get("description") ?? "").trim();
 
   if (!title) return { error: "Title is required." };
   if (type === "VIDEO" && !url) return { error: "Video URL is required." };
   if (type === "LESSON_PLAN" && !body) return { error: "Lesson plan text is required." };
 
+  let imageUrl: string | null = null;
+  if (type === "IMAGE") {
+    const result = await uploadResourceImageFromFormData(formData, curriculumExpectationId);
+    if ("error" in result) return { error: result.error };
+    imageUrl = result.url;
+  }
+
   await prisma.resource.create({
     data: {
       type,
       title,
-      url: type === "VIDEO" ? url : null,
+      url: type === "VIDEO" ? url : type === "IMAGE" ? imageUrl : null,
       body: type === "LESSON_PLAN" ? body : null,
+      description: type === "IMAGE" ? caption || null : null,
       curriculumExpectationId,
       addedByParentId: null,
     },

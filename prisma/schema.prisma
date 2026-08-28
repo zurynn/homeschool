@@ -190,19 +190,20 @@ model CustomSubject {
 enum ResourceType {
   VIDEO
   LESSON_PLAN
+  IMAGE
 }
 
-// A video link or lesson-plan note attached to either a curriculum
-// expectation or a custom subject (exactly one of the two FKs is set).
-// addedByParentId null = admin-curated default (Phase 4); set = a parent
-// added it themselves on top (Phase 3).
+// A video link, lesson-plan note, or reference image attached to either a
+// curriculum expectation or a custom subject (exactly one of the two FKs
+// is set). addedByParentId null = admin-curated default (Phase 4); set =
+// a parent added it themselves on top (Phase 3).
 model Resource {
   id   String       @id @default(cuid())
   type ResourceType
 
   title       String
-  description String?
-  url         String? // VIDEO
+  description String? // IMAGE caption
+  url         String? // VIDEO, or the uploaded image URL for IMAGE
   body        String? // LESSON_PLAN
 
   curriculumExpectationId String?

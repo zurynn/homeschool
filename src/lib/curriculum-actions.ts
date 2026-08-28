@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { uploadResourceImageFromFormData } from "@/lib/resource-image";
 import type { ActionState } from "@/lib/actions";
 
 async function requireOwnedChild(childId: string) {
@@ -171,35 +172,48 @@ export async function addResource(
   const session = await getSession();
   if (!session || session.childId) return { error: "Parent sign-in required." };
 
+  let ownerId: string;
   if (target.customSubjectId) {
     const subject = await prisma.customSubject.findUnique({
       where: { id: target.customSubjectId },
     });
     if (!subject || subject.parentId !== session.parentId) return { error: "Not found." };
+    ownerId = target.customSubjectId;
   } else if (target.curriculumExpectationId) {
     const exp = await prisma.curriculumExpectation.findUnique({
       where: { id: target.curriculumExpectationId },
     });
     if (!exp) return { error: "Not found." };
+    ownerId = target.curriculumExpectationId;
   } else {
     return { error: "Nothing to attach this to." };
   }
 
-  const type = formData.get("type") === "LESSON_PLAN" ? "LESSON_PLAN" : "VIDEO";
+  const typeRaw = formData.get("type");
+  const type = typeRaw === "LESSON_PLAN" ? "LESSON_PLAN" : typeRaw === "IMAGE" ? "IMAGE" : "VIDEO";
   const title = String(formData.get("title") ?? "").trim();
   const url = String(formData.get("url") ?? "").trim();
   const body = String(formData.get("body") ?? "").trim();
+  const caption = String(formData.get("description") ?? "").trim();
 
   if (!title) return { error: "Title is required." };
   if (type === "VIDEO" && !url) return { error: "Video URL is required." };
   if (type === "LESSON_PLAN" && !body) return { error: "Lesson plan text is required." };
 
+  let imageUrl: string | null = null;
+  if (type === "IMAGE") {
+    const result = await uploadResourceImageFromFormData(formData, ownerId);
+    if ("error" in result) return { error: result.error };
+    imageUrl = result.url;
+  }
+
   await prisma.resource.create({
     data: {
       type,
       title,
-      url: type === "VIDEO" ? url : null,
+      url: type === "VIDEO" ? url : type === "IMAGE" ? imageUrl : null,
       body: type === "LESSON_PLAN" ? body : null,
+      description: type === "IMAGE" ? caption || null : null,
       curriculumExpectationId: target.curriculumExpectationId ?? null,
       customSubjectId: target.customSubjectId ?? null,
       addedByParentId: session.parentId,

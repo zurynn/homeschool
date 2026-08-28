@@ -9,8 +9,9 @@ export type EffectiveExpectation = {
     description: string;
     resources: {
       id: string;
-      type: "VIDEO" | "LESSON_PLAN";
+      type: "VIDEO" | "LESSON_PLAN" | "IMAGE";
       title: string;
+      description: string | null;
       url: string | null;
       body: string | null;
       addedByParentId: string | null;

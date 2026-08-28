@@ -67,17 +67,35 @@ deliberately lightweight: name/description/resources only, no worksheet or
 grading structure, and belongs to the `Parent` with an optional many-to-many
 to specific `Child` rows (empty = visible to all of that parent's kids).
 
-`Resource` (video links / lesson-plan text) attaches to either a
-`CurriculumExpectation` or a `CustomSubject`; `addedByParentId` null means
-admin-curated (Phase 4's default layer), set means a parent added it
-themselves — the two coexist, parent additions don't replace admin curation.
-AI-generated lesson plans are explicitly out of scope here — deferred to
-Phase 9. **The parent-facing add/remove UI is built** (`AddResourceForm.tsx`,
-`ResourceList.tsx`, ownership-checked so only the adding parent can remove
-their own). Admin-curated resources (`addedByParentId: null`) still only get
-added via `prisma/seed.ts` or Prisma Studio, not through any UI — there's no
-notion of "admin" anywhere in the app yet. A real admin-gated UI for this,
-extended to worksheets/lesson plans, is scoped as Phase 6.
+`Resource` (video links / lesson-plan text / reference images) attaches to
+either a `CurriculumExpectation` or a `CustomSubject`; `addedByParentId`
+null means admin-curated, set means a parent added it themselves — the two
+coexist, parent additions don't replace admin curation. AI-generated
+lesson plans are explicitly out of scope here — deferred to Phase 9. Both
+the parent-facing (`AddResourceForm.tsx`/`ResourceList.tsx`) and
+admin-facing (`/admin/resources/[subject]`) add/remove UI are built.
+
+**Three resource types**: `VIDEO`, `LESSON_PLAN`, `IMAGE`. `IMAGE` reuses
+existing `Resource` fields rather than adding columns — `url` holds the
+uploaded image's URL, `description` (previously unused) holds the caption.
+Images upload to DigitalOcean Spaces via `uploadResourceImage` in
+`src/lib/spaces.ts` — deliberately `ACL: "public-read"`, unlike
+`uploadCurriculumFile`'s `"private"`, since these need to render inline in
+an `<img>` for anyone, not just an authenticated parent opening a PDF.
+Validation (file type/size) lives in `src/lib/resource-image.ts`, shared
+by both `addResource` and `addAdminResource` so the two near-duplicate
+actions don't each reimplement it.
+
+**`VIDEO` resources embed inline everywhere they render** — parent pages,
+admin pages, and `/kid` — instead of opening YouTube in a new tab.
+`src/lib/youtube.ts`'s `extractYouTubeId` recognizes the common YouTube URL
+shapes; when it resolves, `src/components/YouTubeEmbed.tsx` renders a
+`youtube-nocookie.com` iframe (privacy-enhanced mode — no tracking cookies
+until played). Non-YouTube URLs fall back to the original plain external
+link — not every video host allows iframe embedding, so this fallback is
+load-bearing, not decorative. `src/components/ChildResourceCard.tsx`
+centralizes this three-type rendering for the two `/kid/*` pages, which
+used to duplicate the same JSX independently.
 
 **The `/children/[id]/curriculum` UI's status badges and buttons are real,
 not placeholders (Phase 5 replaced the earlier cosmetic-only versions).**
