@@ -88,7 +88,10 @@ export default async function KidSubjectPage({
                 href={`/kid/${subject.slug}/${expectation.id}`}
                 className="overflow-hidden rounded-xl bg-surface-container-lowest shadow-card transition-shadow hover:shadow-active"
               >
-                <div className="flex h-36 w-full items-center justify-center overflow-hidden bg-primary/10">
+                <div className="relative flex h-36 w-full items-center justify-center overflow-hidden bg-primary/10">
+                  <span className="absolute left-3 top-3 rounded-pill bg-surface/90 px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-primary shadow-card">
+                    {expectation.strand}
+                  </span>
                   {picture?.url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img

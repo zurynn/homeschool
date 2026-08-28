@@ -56,8 +56,8 @@ export default async function KidTopicPage({
       : `Review · ${worksheet.score}/${worksheet.totalQuestions}`;
 
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-8 px-6 py-10">
-      <div>
+    <main className="flex flex-col gap-8 px-6 py-10">
+      <div className="mx-auto w-full max-w-3xl">
         <Link
           href={`/kid/${subjectSlug}`}
           className="text-sm font-semibold text-on-surface-variant hover:text-primary"
@@ -71,20 +71,24 @@ export default async function KidTopicPage({
       </div>
 
       {worksheetError && (
-        <p className="rounded-md bg-error-container px-4 py-3 text-sm text-on-error-container">
+        <p className="mx-auto w-full max-w-3xl rounded-md bg-error-container px-4 py-3 text-sm text-on-error-container">
           Couldn&apos;t get your worksheet ready just now. Please try again in a moment.
         </p>
       )}
 
+      {/* Wider than max-w-3xl (the rest of this page's text content) so a
+          single video reads as more substantial/watchable than one boxed
+          into a narrow reading-width column — but still capped, not fully
+          unconstrained, so it doesn't dominate the page on a wide monitor. */}
       {videoResources.length > 0 && (
-        <section>
+        <section className="mx-auto w-full max-w-4xl">
           <h2 className="mb-3 font-display text-lg font-semibold text-on-surface">Videos</h2>
           <VideoCarousel videos={videoResources} />
         </section>
       )}
 
       {otherResources.length > 0 && (
-        <section className="flex flex-col gap-3">
+        <section className="mx-auto flex w-full max-w-3xl flex-col gap-3">
           <h2 className="font-display text-lg font-semibold text-on-surface">Resources</h2>
           {otherResources.map((resource) => (
             <div key={resource.id} className="rounded-xl bg-surface-container-lowest p-4 shadow-card">
@@ -94,7 +98,7 @@ export default async function KidTopicPage({
         </section>
       )}
 
-      <section className="rounded-xl bg-surface-container-lowest p-5 shadow-card">
+      <section className="mx-auto w-full max-w-3xl rounded-xl bg-surface-container-lowest p-5 shadow-card">
         <h2 className="mb-3 font-display text-lg font-semibold text-on-surface">Worked Example</h2>
         {canonicalExample ? (
           <div>
@@ -130,12 +134,12 @@ export default async function KidTopicPage({
       </section>
 
       {worksheet ? (
-        <Link href={`/worksheets/${worksheet.id}`} className={buttonClassName}>
+        <Link href={`/worksheets/${worksheet.id}`} className={`mx-auto w-full max-w-3xl ${buttonClassName}`}>
           {worksheetLabel}
           <ArrowRight size={15} strokeWidth={2} aria-hidden />
         </Link>
       ) : (
-        <form action={startWorksheet.bind(null, topicId)}>
+        <form action={startWorksheet.bind(null, topicId)} className="mx-auto w-full max-w-3xl">
           <PendingButton pendingLabel="Getting your worksheet ready…" className={buttonClassName}>
             {worksheetLabel}
             <ArrowRight size={15} strokeWidth={2} aria-hidden />
