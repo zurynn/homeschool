@@ -1,25 +1,27 @@
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getEffectiveExpectations } from "@/lib/curriculum-query";
-import { startWorksheet } from "@/lib/worksheet-actions";
-import { PendingButton } from "@/components/PendingButton";
-import { ChildResourceCard } from "@/components/ChildResourceCard";
+import { getSubjectIcon } from "@/lib/subject-icons";
 
-const buttonClassName =
-  "flex w-full items-center justify-center gap-1.5 rounded-pill bg-primary px-4 py-2.5 text-xs font-bold text-on-primary transition-colors hover:bg-primary-container disabled:opacity-60";
+function statusLabel(worksheet: { status: "READY" | "SUBMITTED"; score: number | null; totalQuestions: number } | undefined) {
+  if (!worksheet) return { label: "Not Started", className: "bg-surface-container text-on-surface-variant" };
+  if (worksheet.status === "SUBMITTED") {
+    return {
+      label: `Completed · ${worksheet.score}/${worksheet.totalQuestions}`,
+      className: "bg-brand-green/10 text-brand-green",
+    };
+  }
+  return { label: "In Progress", className: "bg-secondary/10 text-secondary" };
+}
 
 export default async function KidSubjectPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ subject: string }>;
-  searchParams: Promise<{ worksheetError?: string }>;
 }) {
   const { subject: subjectSlug } = await params;
-  const { worksheetError } = await searchParams;
   const session = await getSession();
   if (!session?.child) redirect("/home");
 
@@ -48,6 +50,8 @@ export default async function KidSubjectPage({
     }
   }
 
+  const SubjectIcon = getSubjectIcon(subject.slug);
+
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-10">
       <div>
@@ -62,18 +66,12 @@ export default async function KidSubjectPage({
         </h1>
       </div>
 
-      {worksheetError && (
-        <p className="rounded-md bg-error-container px-4 py-3 text-sm text-on-error-container">
-          Couldn&apos;t get your worksheet ready just now. Please try again in a moment.
-        </p>
-      )}
-
       {visible.length === 0 && added.length === 0 ? (
         <p className="text-sm text-on-surface-variant">Nothing here yet — check back soon!</p>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-4">
           {added.map((o) => (
-            <div key={o.id} className="flex flex-col rounded-xl bg-surface-container-lowest p-5 shadow-card">
+            <div key={o.id} className="rounded-xl bg-surface-container-lowest p-5 shadow-card">
               <p className="mb-2 text-xs font-semibold text-brand-green">Added by your parent</p>
               <p className="text-sm text-on-surface">{o.text}</p>
             </div>
@@ -81,43 +79,36 @@ export default async function KidSubjectPage({
 
           {visible.map(({ expectation, effectiveText }) => {
             const worksheet = latestByExpectation.get(expectation.id);
-            const label = !worksheet
-              ? "Start"
-              : worksheet.status === "READY"
-                ? "Continue"
-                : `Review · ${worksheet.score}/${worksheet.totalQuestions}`;
+            const status = statusLabel(worksheet);
+            const picture = expectation.resources.find((r) => r.type === "IMAGE");
 
             return (
-              <div
+              <Link
                 key={expectation.id}
-                className="flex flex-col rounded-xl bg-surface-container-lowest p-5 shadow-card"
+                href={`/kid/${subject.slug}/${expectation.id}`}
+                className="overflow-hidden rounded-xl bg-surface-container-lowest shadow-card transition-shadow hover:shadow-active"
               >
-                <p className="mb-3 text-sm text-on-surface">{effectiveText}</p>
-
-                {expectation.resources.length > 0 && (
-                  <ul className="mb-3 flex flex-col gap-3">
-                    {expectation.resources.map((resource) => (
-                      <li key={resource.id}>
-                        <ChildResourceCard resource={resource} />
-                      </li>
-                    ))}
-                  </ul>
-                )}
-
-                {worksheet ? (
-                  <Link href={`/worksheets/${worksheet.id}`} className={buttonClassName}>
-                    {label}
-                    <ArrowRight size={13} strokeWidth={2} aria-hidden />
-                  </Link>
-                ) : (
-                  <form action={startWorksheet.bind(null, expectation.id)}>
-                    <PendingButton pendingLabel="Getting your worksheet ready…" className={buttonClassName}>
-                      {label}
-                      <ArrowRight size={13} strokeWidth={2} aria-hidden />
-                    </PendingButton>
-                  </form>
-                )}
-              </div>
+                <div className="flex h-36 w-full items-center justify-center overflow-hidden bg-primary/10">
+                  {picture?.url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={picture.url}
+                      alt={picture.description ?? expectation.description}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <SubjectIcon size={40} strokeWidth={1.5} className="text-primary" aria-hidden />
+                  )}
+                </div>
+                <div className="p-5">
+                  <span
+                    className={`mb-2 inline-block rounded-pill px-2.5 py-1 text-xs font-semibold ${status.className}`}
+                  >
+                    {status.label}
+                  </span>
+                  <p className="text-sm text-on-surface">{effectiveText}</p>
+                </div>
+              </Link>
             );
           })}
         </div>

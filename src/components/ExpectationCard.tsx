@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { Pencil, ListChecks, ArrowRight } from "lucide-react";
-import { toggleSkipExpectation, removeOverride } from "@/lib/curriculum-actions";
+import { Pencil, ListChecks, ArrowRight, Lightbulb } from "lucide-react";
+import { toggleSkipExpectation, removeOverride, removeWorkedExample } from "@/lib/curriculum-actions";
 import { ReplaceExpectationForm } from "@/components/ReplaceExpectationForm";
 import { AddResourceForm } from "@/components/AddResourceForm";
 import { ResourceList } from "@/components/ResourceList";
+import { AddWorkedExampleForm } from "@/components/AddWorkedExampleForm";
 
 type Resource = {
   id: string;
@@ -12,6 +13,13 @@ type Resource = {
   description: string | null;
   url: string | null;
   body: string | null;
+  addedByParentId: string | null;
+};
+
+type WorkedExample = {
+  id: string;
+  question: string;
+  solution: string;
   addedByParentId: string | null;
 };
 
@@ -51,6 +59,7 @@ export function ExpectationCard({
   replacement,
   currentParentId,
   worksheetStatus,
+  workedExamples,
 }: {
   childId: string;
   expectation: Expectation;
@@ -58,6 +67,7 @@ export function ExpectationCard({
   replacement: { id: string; text: string } | null;
   currentParentId: string;
   worksheetStatus: WorksheetStatus;
+  workedExamples: WorkedExample[];
 }) {
   const status = statusPill(skipped, worksheetStatus);
 
@@ -122,6 +132,46 @@ export function ExpectationCard({
           <div className="mt-2">
             <ResourceList resources={expectation.resources} currentParentId={currentParentId} />
             <AddResourceForm curriculumExpectationId={expectation.id} />
+          </div>
+        </details>
+        <details>
+          <summary className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-on-surface-variant hover:text-on-surface">
+            <Lightbulb size={13} strokeWidth={2} aria-hidden />
+            Worked Example ({workedExamples.length})
+          </summary>
+          <div className="mt-2 flex flex-col gap-3">
+            {workedExamples.length === 0 ? (
+              <p className="text-xs text-on-surface-variant">
+                No worked example yet — your child can generate one from their lesson page.
+              </p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {workedExamples.map((example) => (
+                  <li key={example.id} className="text-xs">
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="font-semibold text-on-surface">{example.question}</span>
+                      {example.addedByParentId === currentParentId && (
+                        <form action={removeWorkedExample.bind(null, example.id)} className="flex-shrink-0">
+                          <button
+                            type="submit"
+                            className="font-semibold text-on-surface-variant underline hover:text-error"
+                          >
+                            Remove
+                          </button>
+                        </form>
+                      )}
+                    </div>
+                    <p className="mt-0.5 whitespace-pre-wrap text-on-surface-variant">
+                      {example.solution}
+                    </p>
+                    {example.addedByParentId === null && (
+                      <span className="text-on-surface-variant">— generated example</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <AddWorkedExampleForm expectationId={expectation.id} />
           </div>
         </details>
       </div>

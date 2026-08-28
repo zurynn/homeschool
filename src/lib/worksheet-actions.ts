@@ -36,8 +36,9 @@ async function loadExpectationContext(childId: string, expectationId: string) {
 // Generation calls Claude and can fail (rate limit, outage, billing) same as
 // any other Claude-calling code in this app (see curriculum-upload-actions.ts).
 // Unlike that flow there's no row to mark FAILED here — nothing was created
-// yet — so on failure this redirects back to the subject page with a query
-// flag instead of throwing an unhandled error into the request.
+// yet — so on failure this redirects back to the topic detail page (where
+// the Start/Continue/Review button lives) with a query flag instead of
+// throwing an unhandled error into the request.
 async function createWorksheet(
   childId: string,
   grade: number,
@@ -58,7 +59,7 @@ async function createWorksheet(
     });
   } catch (error) {
     console.error("Worksheet generation failed:", error);
-    redirect(`/kid/${subjectSlug}?worksheetError=1`);
+    redirect(`/kid/${subjectSlug}/${expectationId}?worksheetError=1`);
   }
 }
 
@@ -161,6 +162,9 @@ export async function submitWorksheet(
   });
 
   revalidatePath(`/kid/${worksheet.curriculumExpectation.subject.slug}`);
+  revalidatePath(
+    `/kid/${worksheet.curriculumExpectation.subject.slug}/${worksheet.curriculumExpectationId}`,
+  );
   revalidatePath(`/worksheets/${worksheetId}`);
   return undefined;
 }

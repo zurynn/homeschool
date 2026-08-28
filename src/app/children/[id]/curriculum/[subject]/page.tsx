@@ -28,13 +28,19 @@ export default async function SubjectCurriculumPage({
     }),
   ]);
 
-  const latestWorksheets = await prisma.worksheet.findMany({
-    where: {
-      childId: child.id,
-      curriculumExpectationId: { in: effective.map((e) => e.expectation.id) },
-    },
-    orderBy: { createdAt: "desc" },
-  });
+  const [latestWorksheets, workedExamples] = await Promise.all([
+    prisma.worksheet.findMany({
+      where: {
+        childId: child.id,
+        curriculumExpectationId: { in: effective.map((e) => e.expectation.id) },
+      },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.workedExample.findMany({
+      where: { curriculumExpectationId: { in: effective.map((e) => e.expectation.id) } },
+      orderBy: { createdAt: "asc" },
+    }),
+  ]);
   const latestByExpectation = new Map<string, (typeof latestWorksheets)[number]>();
   for (const w of latestWorksheets) {
     if (!latestByExpectation.has(w.curriculumExpectationId)) {
@@ -48,6 +54,12 @@ export default async function SubjectCurriculumPage({
       return { status: "submitted", worksheetId: w.id, score: w.score ?? 0, total: w.totalQuestions };
     }
     return { status: "ready", worksheetId: w.id };
+  }
+  const workedExamplesByExpectation = new Map<string, typeof workedExamples>();
+  for (const example of workedExamples) {
+    const list = workedExamplesByExpectation.get(example.curriculumExpectationId) ?? [];
+    list.push(example);
+    workedExamplesByExpectation.set(example.curriculumExpectationId, list);
   }
 
   return (
@@ -74,6 +86,7 @@ export default async function SubjectCurriculumPage({
               replacement={replacementId ? { id: replacementId, text: effectiveText } : null}
               currentParentId={session.parentId}
               worksheetStatus={worksheetStatusFor(expectation.id)}
+              workedExamples={workedExamplesByExpectation.get(expectation.id) ?? []}
             />
           ))}
 

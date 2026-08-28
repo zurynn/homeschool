@@ -2,29 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  LayoutGrid,
-  Calculator,
-  BookOpen,
-  FlaskConical,
-  Globe,
-  Palette,
-  Languages,
-  Dumbbell,
-  type LucideIcon,
-} from "lucide-react";
+import { LayoutGrid } from "lucide-react";
+import { getSubjectIcon } from "@/lib/subject-icons";
 
 type Subject = { id: string; name: string; slug: string };
-
-const SUBJECT_ICONS: Record<string, LucideIcon> = {
-  mathematics: Calculator,
-  language: BookOpen,
-  "science-technology": FlaskConical,
-  "social-studies": Globe,
-  "the-arts": Palette,
-  "core-french": Languages,
-  "health-pe": Dumbbell,
-};
 
 export function CurriculumSidebarNav({
   childId,
@@ -41,7 +22,7 @@ export function CurriculumSidebarNav({
     ...subjects.map((s) => ({
       href: `${basePath}/${s.slug}`,
       label: s.name,
-      Icon: SUBJECT_ICONS[s.slug] ?? BookOpen,
+      Icon: getSubjectIcon(s.slug),
       active: pathname === `${basePath}/${s.slug}`,
     })),
   ];

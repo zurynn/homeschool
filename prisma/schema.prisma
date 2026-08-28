@@ -42,6 +42,7 @@ model Parent {
   customSubjects       CustomSubject[]
   addedResources       Resource[]
   curriculumUploads    CurriculumUpload[]
+  addedWorkedExamples  WorkedExample[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -124,9 +125,10 @@ model CurriculumExpectation {
   uploadedByParent   Parent? @relation(fields: [uploadedByParentId], references: [id], onDelete: Cascade)
   sourceLabel        String?
 
-  overrides  ChildCurriculumOverride[]
-  resources  Resource[]
-  worksheets Worksheet[]
+  overrides      ChildCurriculumOverride[]
+  resources      Resource[]
+  worksheets     Worksheet[]
+  workedExamples WorkedExample[]
 
   createdAt DateTime @default(now())
 
@@ -301,4 +303,26 @@ model Worksheet {
   submittedAt DateTime?
 
   @@index([childId, curriculumExpectationId])
+}
+
+// A teaching walkthrough (question + step-by-step solution) for one
+// CurriculumExpectation — distinct from Worksheet: not personalized, not
+// graded, generated once and reused by every family rather than freshly
+// per child. addedByParentId null = the Claude-generated canonical
+// default (see src/lib/worked-example-generator.ts); set = a parent's own
+// contribution, coexisting alongside the default rather than replacing
+// it — same pattern as Resource.addedByParentId.
+model WorkedExample {
+  id String @id @default(cuid())
+
+  curriculumExpectationId String
+  curriculumExpectation   CurriculumExpectation @relation(fields: [curriculumExpectationId], references: [id], onDelete: Cascade)
+
+  question String
+  solution String // step-by-step walkthrough, plain text (rendered whitespace-pre-wrap)
+
+  addedByParentId String?
+  addedByParent   Parent? @relation(fields: [addedByParentId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
 }

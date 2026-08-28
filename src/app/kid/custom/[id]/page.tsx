@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ChildResourceCard } from "@/components/ChildResourceCard";
+import { VideoCarousel } from "@/components/VideoCarousel";
 
 // CustomSubject is deliberately "no worksheet or grading structure" (see
 // CLAUDE.md) — this is a read-only view of its resources, not a worksheet
@@ -46,13 +47,26 @@ export default async function KidCustomSubjectPage({
       {subject.resources.length === 0 ? (
         <p className="text-sm text-on-surface-variant">Nothing here yet — check back soon!</p>
       ) : (
-        <ul className="flex flex-col gap-3">
-          {subject.resources.map((resource) => (
-            <li key={resource.id} className="rounded-xl bg-surface-container-lowest p-4 shadow-card">
-              <ChildResourceCard resource={resource} />
-            </li>
-          ))}
-        </ul>
+        <>
+          {subject.resources.some((r) => r.type === "VIDEO") && (
+            <section>
+              <h2 className="mb-3 font-display text-lg font-semibold text-on-surface">Videos</h2>
+              <VideoCarousel videos={subject.resources.filter((r) => r.type === "VIDEO")} />
+            </section>
+          )}
+
+          {subject.resources.some((r) => r.type !== "VIDEO") && (
+            <ul className="flex flex-col gap-3">
+              {subject.resources
+                .filter((r) => r.type !== "VIDEO")
+                .map((resource) => (
+                  <li key={resource.id} className="rounded-xl bg-surface-container-lowest p-4 shadow-card">
+                    <ChildResourceCard resource={resource} />
+                  </li>
+                ))}
+            </ul>
+          )}
+        </>
       )}
     </main>
   );

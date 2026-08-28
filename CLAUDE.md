@@ -94,8 +94,23 @@ shapes; when it resolves, `src/components/YouTubeEmbed.tsx` renders a
 until played). Non-YouTube URLs fall back to the original plain external
 link — not every video host allows iframe embedding, so this fallback is
 load-bearing, not decorative. `src/components/ChildResourceCard.tsx`
-centralizes this three-type rendering for the two `/kid/*` pages, which
-used to duplicate the same JSX independently.
+centralizes this three-type rendering for the `/kid/*` pages, which used
+to duplicate the same JSX independently. `src/components/VideoCarousel.tsx`
+(the kid topic detail page and the Custom Subject page) applies the same
+fallback per-slide — a non-YouTube video still gets a slide with a plain
+link, never silently dropped from the carousel.
+
+**`WorkedExample`** (one question + step-by-step solution per
+`CurriculumExpectation`) is a hybrid, same `addedByParentId` coexistence
+pattern as `Resource`: `null` is the Claude-generated canonical default
+(`src/lib/worked-example-generator.ts`, generated once via an explicit
+"Generate example" button on the kid topic detail page — not
+auto-generated as a side effect of rendering — and cached from then on,
+since it's shared/reused rather than personalized like `Worksheet`), a
+set value is a parent's own addition via the `ExpectationCard.tsx`
+disclosure. Unlike `Worksheet`, there is no grading and no per-child
+scoping — every family sees the same canonical example plus any parent
+additions on that expectation.
 
 **The `/children/[id]/curriculum` UI's status badges and buttons are real,
 not placeholders (Phase 5 replaced the earlier cosmetic-only versions).**
@@ -232,7 +247,21 @@ for local dev.
 - `/settings` — parent-only settings page (currently just the
   `requireLoginBeforePicker` toggle, moved off `/home`). Linked from the
   gear icon on `/home`'s child-picker card and from the curriculum sidebar.
-- `/login`, `/signup`, `/children/new`, `/kid` — unchanged.
+- `/login`, `/signup`, `/children/new` — unchanged.
+- `/kid`, `/kid/[subject]`, `/kid/[subject]/[topicId]`, `/kid/custom/[id]` —
+  child-only, gated once in `src/app/kid/layout.tsx` (persistent
+  collapsible sidebar, `KidSidebarNav`, listing every Ontario subject with
+  content plus every visible `CustomSubject`, icons from
+  `src/lib/subject-icons.ts`). `/kid/[subject]` is a full-width topic-card
+  grid (picture from the topic's first `IMAGE` resource, else a
+  subject-icon tile); clicking a card goes to `/kid/[subject]/[topicId]`,
+  which has the video carousel (`VideoCarousel` — YouTube embeds via
+  `extractYouTubeId`, non-YouTube URLs fall back to a link, never silently
+  dropped), non-video resources, the Worked Example section (see below),
+  and the Start/Continue/Review worksheet CTA (moved here from the old
+  flat `/kid/[subject]` list). `/kid/custom/[id]` gets the same
+  carousel-plus-cards treatment minus worked example/worksheet — a
+  `CustomSubject` has no topics to drill into.
 - `/children/[id]/curriculum` — sidebar-shell layout
   (`src/app/children/[id]/curriculum/layout.tsx`) + a "Dashboard" overview
   page listing subjects with real expectation counts. Linked from each

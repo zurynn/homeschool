@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 export type EffectiveExpectation = {
   expectation: {
     id: string;
+    subjectId: string;
     strand: string;
     code: string;
     description: string;
@@ -61,4 +62,34 @@ export async function getEffectiveExpectations(
       replacementId: replacement?.id ?? null,
     };
   });
+}
+
+// Single-topic sibling of getEffectiveExpectations above — for the topic
+// detail page, which needs one expectation, not a whole subject's list.
+// Same override-resolution logic, just scoped to one row instead of
+// fetching every topic in the subject to find it.
+export async function getEffectiveExpectation(
+  childId: string,
+  expectationId: string,
+): Promise<EffectiveExpectation | null> {
+  const [expectation, replaceOverride, skipOverride] = await Promise.all([
+    prisma.curriculumExpectation.findUnique({
+      where: { id: expectationId },
+      include: { resources: true },
+    }),
+    prisma.childCurriculumOverride.findFirst({
+      where: { childId, baseExpectationId: expectationId, type: "REPLACE" },
+    }),
+    prisma.childCurriculumOverride.findFirst({
+      where: { childId, baseExpectationId: expectationId, type: "SKIP" },
+    }),
+  ]);
+  if (!expectation) return null;
+
+  return {
+    expectation,
+    effectiveText: replaceOverride?.text ?? expectation.description,
+    skipped: !!skipOverride,
+    replacementId: replaceOverride?.id ?? null,
+  };
 }

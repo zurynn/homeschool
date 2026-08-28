@@ -248,3 +248,58 @@ export async function removeResource(id: string) {
     revalidatePath("/children/[id]/curriculum", "layout");
   }
 }
+
+// A parent's own contribution alongside the Claude-generated canonical
+// worked example (addedByParentId null) — coexists, doesn't replace it,
+// same pattern as addResource above.
+export async function addWorkedExample(
+  expectationId: string,
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const session = await getSession();
+  if (!session || session.childId) return { error: "Parent sign-in required." };
+
+  const expectation = await prisma.curriculumExpectation.findUnique({
+    where: { id: expectationId },
+    include: { subject: true },
+  });
+  if (!expectation) return { error: "Not found." };
+
+  const question = String(formData.get("question") ?? "").trim();
+  const solution = String(formData.get("solution") ?? "").trim();
+  if (!question) return { error: "Question is required." };
+  if (!solution) return { error: "Solution is required." };
+
+  await prisma.workedExample.create({
+    data: {
+      curriculumExpectationId: expectationId,
+      question,
+      solution,
+      addedByParentId: session.parentId,
+    },
+  });
+
+  revalidatePath("/children/[id]/curriculum", "layout");
+  revalidatePath(`/kid/${expectation.subject.slug}/${expectationId}`);
+  return undefined;
+}
+
+// Only the parent who added a worked example can remove it — the
+// Claude-generated canonical one (addedByParentId null) can never match a
+// real session.parentId, same guarantee as removeResource above.
+export async function removeWorkedExample(id: string) {
+  const session = await getSession();
+  if (!session || session.childId) return;
+
+  const example = await prisma.workedExample.findUnique({
+    where: { id },
+    include: { curriculumExpectation: { include: { subject: true } } },
+  });
+  if (!example || example.addedByParentId !== session.parentId) return;
+
+  await prisma.workedExample.delete({ where: { id } });
+
+  revalidatePath("/children/[id]/curriculum", "layout");
+  revalidatePath(`/kid/${example.curriculumExpectation.subject.slug}/${example.curriculumExpectationId}`);
+}
