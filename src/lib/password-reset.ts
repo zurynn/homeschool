@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { hashPassword, newToken } from "@/lib/auth";
+import { clearLoginAttempts } from "@/lib/login-limit";
 import { sendPasswordResetEmail } from "@/lib/mailer";
 
 const RESET_TOKEN_TTL_MS = 60 * 60 * 1000; // 1 hour
@@ -110,7 +111,7 @@ function readNewPassword(formData: FormData): { password: string } | { error: st
 }
 
 // Resetting a password also signs out every existing session, so anyone who
-// was already in the account loses access.
+// was already in the account loses access, and lifts any login lock.
 export async function resetParentPassword(
   _prev: ResetPasswordState,
   formData: FormData,
@@ -125,10 +126,11 @@ export async function resetParentPassword(
   }
 
   const passwordHash = await hashPassword(parsed.password);
-  await prisma.$transaction([
+  const [parent] = await prisma.$transaction([
     prisma.parent.update({ where: { id: owner.parentId }, data: { passwordHash } }),
     prisma.session.deleteMany({ where: { parentId: owner.parentId } }),
   ]);
+  await clearLoginAttempts("parent", parent.email);
 
   redirect("/login?reset=1");
 }
@@ -147,10 +149,11 @@ export async function resetAdminPassword(
   }
 
   const passwordHash = await hashPassword(parsed.password);
-  await prisma.$transaction([
+  const [admin] = await prisma.$transaction([
     prisma.admin.update({ where: { id: owner.adminId }, data: { passwordHash } }),
     prisma.adminSession.deleteMany({ where: { adminId: owner.adminId } }),
   ]);
+  await clearLoginAttempts("admin", admin.email);
 
   redirect("/admin/login?reset=1");
 }

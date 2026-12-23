@@ -15,6 +15,7 @@ import {
   verifyPassword,
   verifyPin,
 } from "@/lib/auth";
+import { clearLoginAttempts, countLoginAttempt } from "@/lib/login-limit";
 
 export type ActionState = { error?: string } | undefined;
 
@@ -40,10 +41,14 @@ export async function loginParent(_prev: ActionState, formData: FormData): Promi
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
 
+  const locked = await countLoginAttempt("parent", email);
+  if (locked) return { error: locked };
+
   const parent = await prisma.parent.findUnique({ where: { email } });
   if (!parent || !(await verifyPassword(password, parent.passwordHash))) {
     return { error: "Invalid email or password." };
   }
+  await clearLoginAttempts("parent", email);
   if (parent.status === "DISABLED") {
     return { error: "This account has been suspended." };
   }
@@ -61,10 +66,14 @@ export async function loginAdmin(_prev: ActionState, formData: FormData): Promis
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
 
+  const locked = await countLoginAttempt("admin", email);
+  if (locked) return { error: locked };
+
   const admin = await prisma.admin.findUnique({ where: { email } });
   if (!admin || !(await verifyPassword(password, admin.passwordHash))) {
     return { error: "Invalid email or password." };
   }
+  await clearLoginAttempts("admin", email);
 
   await createAdminSession(admin.id);
   redirect("/admin");
@@ -77,7 +86,7 @@ export async function logoutAdminAction() {
 
 export async function addChildAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const session = await getSession();
-  if (!session) return { error: "You must be signed in." };
+  if (!session || session.childId) return { error: "Parent sign-in required." };
 
   const name = String(formData.get("name") ?? "").trim();
   const grade = Number(formData.get("grade"));
@@ -115,9 +124,12 @@ export async function loginChildAction(
   if (!child || child.parentId !== session.parentId) {
     return { error: "Profile not found." };
   }
+  const locked = await countLoginAttempt("pin", child.id);
+  if (locked) return { error: locked };
   if (!(await verifyPin(pin, child.pinHash))) {
     return { error: "Incorrect PIN." };
   }
+  await clearLoginAttempts("pin", child.id);
 
   await attachChildToSession(session.token, child.id);
   redirect("/kid");

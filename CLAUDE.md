@@ -184,6 +184,12 @@ devtools before assuming the code is wrong.
   (not just at next login), and `loginParent` rejects a disabled
   account's correct password with a clear error.
 
+- `src/lib/login-limit.ts` limits password and PIN guesses per account:
+  after 5 wrong PINs or 10 wrong passwords, locks of 1, 2, 4, ... minutes
+  (at most 60 for PINs, 15 for passwords). Any new login path must call
+  `countLoginAttempt` before checking the credential and
+  `clearLoginAttempts` on success.
+
 ## Identity model: Parent, Child, Admin (Phase 6 + admin identity rework)
 
 Three access levels, but **Admin is a fully separate identity from Parent**

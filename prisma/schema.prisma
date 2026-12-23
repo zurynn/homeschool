@@ -87,6 +87,18 @@ model PasswordResetToken {
   createdAt DateTime @default(now())
 }
 
+// Counts wrong passwords and PINs so repeated guesses get locked out for a
+// while (see src/lib/login-limit.ts). `key` is "<kind>:<sha256 of the email or
+// child id>"; the row is deleted on a successful login.
+model LoginAttempt {
+  key         String    @id
+  failures    Int
+  lockedUntil DateTime?
+  updatedAt   DateTime  @updatedAt
+
+  @@index([updatedAt])
+}
+
 model Child {
   id       String @id @default(cuid())
   parentId String

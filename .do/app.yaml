@@ -45,6 +45,35 @@ services:
       - key: SESSION_SECRET
         scope: RUN_TIME
         type: SECRET
+      # SECRET entries have no value here on purpose: enter them in the App
+      # Platform dashboard, never in this file.
+      - key: ZURYNN_ANTHROPIC_API_KEY
+        scope: RUN_TIME
+        type: SECRET
+      # Must match the region the Spaces bucket is in.
+      - key: DO_SPACES_ENDPOINT
+        scope: RUN_TIME
+        value: https://nyc3.digitaloceanspaces.com
+      - key: DO_SPACES_REGION
+        scope: RUN_TIME
+        value: us-east-1
+      - key: DO_SPACES_BUCKET
+        scope: RUN_TIME
+        type: SECRET
+      - key: DO_SPACES_KEY
+        scope: RUN_TIME
+        type: SECRET
+      - key: DO_SPACES_SECRET
+        scope: RUN_TIME
+        type: SECRET
+      - key: RESEND_API_KEY
+        scope: RUN_TIME
+        type: SECRET
+      # Needs an address on a domain verified in Resend; the sandbox sender
+      # can't email real parents.
+      - key: RESEND_FROM_EMAIL
+        scope: RUN_TIME
+        type: SECRET
       - key: NODE_ENV
         scope: RUN_AND_BUILD_TIME
         value: production
