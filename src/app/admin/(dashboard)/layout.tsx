@@ -1,10 +1,11 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { getSession } from "@/lib/auth";
+import { getAdminSession } from "@/lib/auth";
+import { logoutAdminAction } from "@/lib/actions";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const session = await getSession();
-  if (!session || session.childId || session.parent.role !== "ADMIN") redirect("/home");
+  const session = await getAdminSession();
+  if (!session) redirect("/admin/login");
 
   return (
     <div className="flex min-h-screen bg-surface">
@@ -18,14 +19,22 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <Link href="/admin/resources" className="text-on-surface hover:text-primary">
             Resources
           </Link>
+          <Link href="/admin/accounts" className="text-on-surface hover:text-primary">
+            Accounts
+          </Link>
         </nav>
 
-        <Link
-          href="/home"
-          className="mt-auto text-xs font-semibold text-on-surface-variant hover:text-primary"
-        >
-          ← Back to Zurynn
-        </Link>
+        <div className="mt-auto flex flex-col gap-2">
+          <span className="truncate text-xs text-on-surface-variant">{session.admin.email}</span>
+          <form action={logoutAdminAction}>
+            <button
+              type="submit"
+              className="text-xs font-semibold text-on-surface-variant hover:text-primary"
+            >
+              Log out
+            </button>
+          </form>
+        </div>
       </aside>
 
       <div className="flex-1">{children}</div>

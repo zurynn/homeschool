@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/auth";
+import { getAdminSession } from "@/lib/auth";
 import { uploadResourceImageFromFormData } from "@/lib/resource-image";
 import type { ActionState } from "@/lib/actions";
 
@@ -11,10 +11,7 @@ import type { ActionState } from "@/lib/actions";
 // requireOwnedChild (parent-owned) and worksheet-actions.ts's
 // requireOwningChildSession (child-owned).
 async function requireAdminSession() {
-  const session = await getSession();
-  if (!session || session.childId) return null;
-  if (session.parent.role !== "ADMIN") return null;
-  return session;
+  return getAdminSession();
 }
 
 // Same validation as addResource in curriculum-actions.ts, but always
@@ -79,4 +76,12 @@ export async function removeAdminResource(id: string) {
 
   await prisma.resource.delete({ where: { id } });
   revalidatePath("/admin/resources/[subject]", "page");
+}
+
+export async function setParentStatus(parentId: string, status: "ACTIVE" | "DISABLED") {
+  const session = await requireAdminSession();
+  if (!session) return;
+
+  await prisma.parent.update({ where: { id: parentId }, data: { status } });
+  revalidatePath("/admin/accounts");
 }

@@ -1,6 +1,6 @@
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
-import { getSession } from "@/lib/auth";
+import { getAdminSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ResourceList } from "@/components/ResourceList";
 import { AddResourceForm } from "@/components/AddResourceForm";
@@ -11,8 +11,8 @@ export default async function AdminSubjectResourcesPage({
   params: Promise<{ subject: string }>;
 }) {
   const { subject: subjectSlug } = await params;
-  const session = await getSession();
-  if (!session || session.childId || session.parent.role !== "ADMIN") redirect("/home");
+  const session = await getAdminSession();
+  if (!session) redirect("/admin/login");
 
   const subject = await prisma.subject.findUnique({ where: { slug: subjectSlug } });
   if (!subject) notFound();
@@ -67,7 +67,7 @@ export default async function AdminSubjectResourcesPage({
                     <div className="mt-2">
                       <ResourceList
                         resources={exp.resources}
-                        currentParentId={session.parentId}
+                        currentParentId=""
                         isAdmin
                       />
                       <AddResourceForm curriculumExpectationId={exp.id} asAdmin />

@@ -5,7 +5,9 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import {
   attachChildToSession,
+  createAdminSession,
   createParentSession,
+  destroyAdminSession,
   destroySession,
   getSession,
   hashPassword,
@@ -42,6 +44,9 @@ export async function loginParent(_prev: ActionState, formData: FormData): Promi
   if (!parent || !(await verifyPassword(password, parent.passwordHash))) {
     return { error: "Invalid email or password." };
   }
+  if (parent.status === "DISABLED") {
+    return { error: "This account has been suspended." };
+  }
 
   await createParentSession(parent.id);
   redirect("/home");
@@ -50,6 +55,24 @@ export async function loginParent(_prev: ActionState, formData: FormData): Promi
 export async function logoutAction() {
   await destroySession();
   redirect("/login");
+}
+
+export async function loginAdmin(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const password = String(formData.get("password") ?? "");
+
+  const admin = await prisma.admin.findUnique({ where: { email } });
+  if (!admin || !(await verifyPassword(password, admin.passwordHash))) {
+    return { error: "Invalid email or password." };
+  }
+
+  await createAdminSession(admin.id);
+  redirect("/admin");
+}
+
+export async function logoutAdminAction() {
+  await destroyAdminSession();
+  redirect("/admin/login");
 }
 
 export async function addChildAction(_prev: ActionState, formData: FormData): Promise<ActionState> {

@@ -87,14 +87,6 @@ export default async function HomePage() {
           >
             Custom curriculum
           </Link>
-          {parent.role === "ADMIN" && (
-            <Link
-              href="/admin"
-              className="font-semibold text-on-surface-variant hover:text-primary"
-            >
-              Admin
-            </Link>
-          )}
         </div>
       </main>
 

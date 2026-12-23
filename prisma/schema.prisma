@@ -11,9 +11,9 @@ datasource db {
   provider = "postgresql"
 }
 
-enum ParentRole {
-  ADMIN
-  PARENT
+enum ParentStatus {
+  ACTIVE
+  DISABLED // suspended by an admin — getSession() treats this as signed out
 }
 
 model Parent {
@@ -21,17 +21,10 @@ model Parent {
   email     String   @unique
   passwordHash String
 
-  // Role model (Phase 6): ADMIN sees/manages the shared curriculum
-  // library (Resource rows with addedByParentId null); PARENT (default)
-  // manages their own family. "Kid" isn't a Parent role at all — it's a
-  // session narrowed to a Child (session.childId set), same as every
-  // other route already checks. No self-serve way to become ADMIN by
-  // design — grant it by hand via Prisma Studio.
-  role ParentRole @default(PARENT)
+  status ParentStatus @default(ACTIVE)
 
   // Device-remember toggle: require parent login before the child
-  // profile picker, or let children go straight to PIN entry. Unrelated
-  // to the `role` field above despite both saying "admin" in old docs.
+  // profile picker, or let children go straight to PIN entry.
   requireLoginBeforePicker Boolean @default(true)
 
   children  Child[]
@@ -44,8 +37,54 @@ model Parent {
   curriculumUploads    CurriculumUpload[]
   addedWorkedExamples  WorkedExample[]
 
+  passwordResetTokens PasswordResetToken[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// A fully separate identity from Parent — its own login, its own session
+// type (AdminSession below), its own cookie. Not a role/flag on a family
+// account: opening the app to more parents means a parent account should
+// never be able to reach admin tooling just by having the right bit set.
+// No self-serve way to create one by design — grant it by hand via
+// prisma/create-admin.ts.
+model Admin {
+  id           String @id @default(cuid())
+  email        String @unique
+  passwordHash String
+
+  sessions            AdminSession[]
+  passwordResetTokens PasswordResetToken[]
+
+  createdAt DateTime @default(now())
+}
+
+model AdminSession {
+  id      String @id @default(cuid())
+  token   String @unique
+  adminId String
+  admin   Admin  @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+// Shared by both identity types — exactly one of parentId/adminId is set,
+// same "one of two owner FKs" idiom Resource uses for
+// curriculumExpectationId/customSubjectId.
+model PasswordResetToken {
+  id    String @id @default(cuid())
+  token String @unique
+
+  parentId String?
+  parent   Parent? @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  adminId  String?
+  admin    Admin?  @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  expiresAt DateTime
+  usedAt    DateTime? // null = unredeemed; set = single-use, already spent
+  createdAt DateTime @default(now())
 }
 
 model Child {

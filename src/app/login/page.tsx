@@ -2,7 +2,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { LoginForm } from "@/components/LoginForm";
 
-export default function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ reset?: string }>;
+}) {
+  const { reset } = await searchParams;
+
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
       <div className="relative flex flex-none flex-col justify-between overflow-hidden px-7 py-9 text-white md:w-[44%] md:min-h-screen md:px-14 md:py-13">
@@ -55,6 +61,11 @@ export default function LoginPage() {
             Your family&apos;s dashboard — progress, plans, and every kid in one place.
           </p>
 
+          {reset === "1" && (
+            <p role="status" className="mb-5 text-sm font-semibold text-brand-green">
+              Your password has been changed. Log in with your new password.
+            </p>
+          )}
           <LoginForm />
 
           <p className="mt-7 text-center text-sm text-on-surface-variant">

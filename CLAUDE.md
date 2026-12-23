@@ -172,40 +172,84 @@ devtools before assuming the code is wrong.
 
 - Parent account = email/password, one row per family in `Parent`.
 - Each `Child` belongs to a `Parent` and has its own PIN.
-- `Parent.requireLoginBeforePicker` is a device-remember toggle (not
-  related to the `role` field below, despite both once being called
-  "admin" in older docs/comments). When `false`, a device that has
-  previously logged in as that parent (remembered via the long-lived,
-  non-sensitive `hs_device_parent` cookie) skips straight to the child
-  picker without re-entering the password — children still need their
-  PIN. This is a trust-the-shared-tablet model; revisit if the "device"
-  concept needs to be explicit/manageable by the parent (e.g. a settings
-  page listing/revoking remembered devices) rather than implicit.
+- `Parent.requireLoginBeforePicker` is a device-remember toggle, unrelated
+  to admin access. When `false`, a device that has previously logged in
+  as that parent (remembered via the long-lived, non-sensitive
+  `hs_device_parent` cookie) skips straight to the child picker without
+  re-entering the password — children still need their PIN. This is a
+  trust-the-shared-tablet model; revisit if the "device" concept needs to
+  be explicit/manageable by the parent (e.g. a settings page
+  listing/revoking remembered devices) rather than implicit.
+- `Parent.status` (`ACTIVE`/`DISABLED`) — an admin-suspended parent.
+  `getSession()` treats a `DISABLED` parent as signed out immediately
+  (not just at next login), and `loginParent` rejects a disabled
+  account's correct password with a clear error.
 
-## Role model (Phase 6)
+## Identity model: Parent, Child, Admin (Phase 6 + admin identity rework)
 
-Three roles, layered on the existing `Parent`/`Child`/`Session` model —
-no separate `User` table, no rearchitecture:
+Three access levels, but **Admin is a fully separate identity from Parent**
+— not a role/flag on a family account. This replaced an earlier
+`Parent.role: "ADMIN"` flag design once real growth (more parents, not
+just the household) made "an admin is secretly also a parent row" feel
+wrong to keep building on.
 
-- **Admin** — `Parent.role === "ADMIN"`. Curates the shared curriculum
-  library (`Resource` rows with `addedByParentId: null`) via `/admin`,
-  gated in `src/app/admin/layout.tsx`. No self-serve way to become admin
-  by design — grant it by hand: `UPDATE "Parent" SET role = 'ADMIN' WHERE
-  email = '...'` (or via Prisma Studio, `npm run db:studio`).
-- **Parent** — `Parent.role === "PARENT"` (the `@default`). Manages their
-  own family: children, curriculum overrides, their own resources
+- **Admin** — its own `Admin` model, own `AdminSession`/`hs_admin_session`
+  cookie (separate from the parent session cookie, so both can be logged
+  in simultaneously in the same browser without colliding). Signs in at
+  `/admin/login`, not `/login`. Curates the shared curriculum library
+  (`Resource` rows with `addedByParentId: null`) via `/admin/resources`
+  and manages parent accounts (suspend/reactivate via `Parent.status`) via
+  `/admin/accounts`. No self-serve way to become an admin by design — the
+  only way to create one is `npx tsx prisma/create-admin.ts <email>
+  <password>` (upserts by email, so it also works to reset a lost admin
+  password without going through the reset-email flow).
+- **Parent** — `Parent`/`Session`/`hs_session` cookie. Manages their own
+  family: children, curriculum overrides, their own resources
   (`addedByParentId` set to their own id).
-- **Kid** — not a `Parent` role at all. A session narrowed to a `Child`
-  (`session.childId` set) — exactly the same mechanism every route has
-  always checked (`if (!session || session.childId) redirect(...)` for
+- **Kid** — not a `Parent` at all. A session narrowed to a `Child`
+  (`session.childId` set) — the same mechanism every route has always
+  checked (`if (!session || session.childId) redirect(...)` for
   parent-only routes, the inverse for child-only ones like `/kid` and
-  `startWorksheet`/`retryWorksheet`/`submitWorksheet`). Nothing new here;
-  just naming what already existed as the third role.
+  `startWorksheet`/`retryWorksheet`/`submitWorksheet`).
 
-`src/lib/admin-actions.ts`'s `requireAdminSession()` is the admin
-equivalent of `curriculum-actions.ts`'s `requireOwnedChild` (parent-owned)
-and `worksheet-actions.ts`'s `requireOwningChildSession` (child-owned) —
-same locally-scoped-helper convention, just for the third ownership shape.
+`src/lib/admin-actions.ts`'s `requireAdminSession()` (now a thin wrapper
+around `getAdminSession()`) is the admin equivalent of
+`curriculum-actions.ts`'s `requireOwnedChild` (parent-owned) and
+`worksheet-actions.ts`'s `requireOwningChildSession` (child-owned) — same
+locally-scoped-helper convention, just for the third ownership shape.
+
+**Routing note**: `/admin/login`, `/admin/forgot-password`, and
+`/admin/reset-password` live directly under `src/app/admin/`, while every
+authenticated admin route (`/admin`, `/admin/resources`, `/admin/accounts`)
+lives inside a `src/app/admin/(dashboard)/` route group with its own
+`layout.tsx` doing the `getAdminSession()` gate. This split is load-bearing,
+not stylistic — a single `admin/layout.tsx` gating all of `/admin/*`
+(the old Phase 6 structure) would redirect `/admin/login` to itself,
+an infinite loop, since the login page is nested under the same layout
+that requires being logged in.
+
+### Password reset (parent + admin)
+
+`src/lib/password-reset.ts` — one `PasswordResetToken` model shared by
+both identity types (exactly one of `parentId`/`adminId` set, the same
+"one of two owner FKs" idiom `Resource` uses for
+`curriculumExpectationId`/`customSubjectId`). High-entropy token, 1 hour
+expiry, single-use (`usedAt` set on redemption). `requestParentPasswordReset`/
+`requestAdminPasswordReset` always return the same generic success message
+whether or not the email matched an account, to avoid leaking which emails
+have accounts — and swallow email-send failures (try/catch around
+`sendPasswordResetEmail`, same "don't throw into the page" convention as
+`worksheet-actions.ts`) so a misconfigured `RESEND_API_KEY` or a provider
+outage degrades to a silent server-side log, not a crashed page.
+
+`src/lib/mailer.ts` wraps the `resend` SDK — deliberately constructs the
+`Resend` client lazily inside the send function, not at module scope,
+since the constructor throws immediately if `RESEND_API_KEY` is unset,
+which would otherwise crash every route that imports the module (even
+ones that never send email) whenever the key isn't configured yet.
+`RESEND_API_KEY`/`RESEND_FROM_EMAIL` in `.env.example`; the Resend sandbox
+sender (`onboarding@resend.dev`) works for local testing without a
+verified domain.
 
 ## Local development
 
@@ -404,15 +448,33 @@ it, i.e. the parent).
   share one implementation instead of two copies drifting apart.
 
 **Phase 6 (Admin panel & shared resource curation) is done and verified
-end-to-end.** Adds the `Parent.role` field (see "Role model" above) and
-`/admin`, scoped to Resource curation only — worksheets are untouched, per
-the decision recorded in the Phase 6 plan not to build admin-authored
-worksheet templates (would need `Worksheet.childId` to become optional,
-and sits in tension with the "generated fresh" worksheet positioning).
-Verified live: an admin-added video resource on a Grade 1 Mathematics
-expectation showed up correctly on that grade's child session (`/kid`)
-and on the parent's curriculum page with the existing "(video, admin)"
-label; non-admin parent and child sessions both redirected away from
-every `/admin/*` route including deep links; `removeAdminResource`
+end-to-end.** Added `/admin`, scoped to Resource curation only —
+worksheets are untouched, per the decision recorded in the Phase 6 plan
+not to build admin-authored worksheet templates (would need
+`Worksheet.childId` to become optional, and sits in tension with the
+"generated fresh" worksheet positioning). Verified live: an admin-added
+video resource on a Grade 1 Mathematics expectation showed up correctly
+on that grade's child session (`/kid`) and on the parent's curriculum
+page with the existing "(video, admin)" label; `removeAdminResource`
 confirmed to only delete `addedByParentId: null` rows, leaving a
-same-expectation parent-added resource untouched.
+same-expectation parent-added resource untouched. (Phase 6 originally
+gated `/admin` with a `Parent.role` flag — since replaced by the separate
+`Admin` identity described in "Identity model" above; the resource
+curation UI itself is unchanged.)
+
+**Admin identity, password reset, and account management is done and
+verified end-to-end** (see "Identity model: Parent, Child, Admin" above
+for the full design). Verified live: `prisma/create-admin.ts` creates a
+real admin; `/admin/login` (not `/login`) is the only way in, and
+unauthenticated access to any `/admin/*` route redirects to
+`/admin/login`, not `/home`; an admin session and a parent session
+coexist in the same browser without interfering with each other;
+suspending a parent from `/admin/accounts` immediately kills that
+parent's live session (next request redirects to `/login`) and blocks
+re-login with the correct password until reactivated; the full
+`/forgot-password` → email → `/reset-password?token=...` → new password
+→ login flow works end-to-end (tested by reading the generated token
+directly from the DB in lieu of a real inbox — email *delivery* itself
+still needs a real `RESEND_API_KEY` to verify, the local `.env` only has
+a placeholder); a used or invalid reset token is correctly rejected on
+a second visit to the same link.
