@@ -58,9 +58,9 @@ section for the product-level why; the key architectural rule this
 implements: **`CurriculumExpectation` rows (the shared Ontario library) are
 never mutated by a parent's per-child changes.** A child's actual working
 curriculum is always base library + that child's `ChildCurriculumOverride`
-rows (`SKIP` / `REPLACE` / `ADD`), computed at read time in
-`src/app/children/[id]/curriculum/[subject]/page.tsx` — don't add a code
-path that writes to `CurriculumExpectation` from a per-child action.
+rows, computed at read time: `src/lib/curriculum-query.ts` resolves `SKIP` /
+`REPLACE`, and the parent and kid subject pages load `ADD` rows. Don't add a
+code path that writes to `CurriculumExpectation` from a per-child action.
 
 `CustomSubject` (skills-based, non-Ontario — cooking, music, etc.) is
 deliberately lightweight: name/description/resources only, no worksheet or
@@ -112,8 +112,8 @@ disclosure. Unlike `Worksheet`, there is no grading and no per-child
 scoping — every family sees the same canonical example plus any parent
 additions on that expectation.
 
-**The `/children/[id]/curriculum` UI's status badges and buttons are real,
-not placeholders (Phase 5 replaced the earlier cosmetic-only versions).**
+**The `/children/[id]/curriculum` UI's status badges and buttons reflect
+real worksheet state.**
 `ExpectationCard.tsx` takes a `worksheetStatus` prop computed by the caller
 from the child's latest `Worksheet` row per expectation — "Not Started" /
 "In Progress" / "Completed · N/total" all reflect real state, and the
@@ -131,8 +131,7 @@ dev server reuses the same chunk filename across recompiles (unlike
 production's content-hashed output), so a cache-first service worker in dev
 serves the *first* version of a CSS/JS chunk it ever saw, forever — even
 across full `next dev` restarts and `rm -rf .next`, since the browser-side
-Cache Storage survives all of that. This exact bug cost real debugging time
-(styling changes appearing to silently not apply). If you ever see stale
+Cache Storage survives all of that. If you ever see stale
 styles/behavior in dev that a hard refresh doesn't fix, check
 `await navigator.serviceWorker.getRegistrations()` and `caches.keys()` in
 devtools before assuming the code is wrong.
@@ -164,7 +163,7 @@ devtools before assuming the code is wrong.
     child after PIN verification.
   - Cookies can only be mutated in Server Actions / Route Handlers, never
     during a page render — this is why device auto-login lives in
-    `src/app/api/auto-login/route.ts` instead of directly in `app/page.tsx`.
+    `src/app/api/auto-login/route.ts` instead of in the `/home` page.
 - **Passwords/PINs:** `bcryptjs` (pure JS, no native build step needed on
   Windows dev machines without build tools installed).
 
@@ -188,10 +187,8 @@ devtools before assuming the code is wrong.
 ## Identity model: Parent, Child, Admin (Phase 6 + admin identity rework)
 
 Three access levels, but **Admin is a fully separate identity from Parent**
-— not a role/flag on a family account. This replaced an earlier
-`Parent.role: "ADMIN"` flag design once real growth (more parents, not
-just the household) made "an admin is secretly also a parent row" feel
-wrong to keep building on.
+— not a role/flag on a family account, so a parent account can never reach
+admin tooling through a flag.
 
 - **Admin** — its own `Admin` model, own `AdminSession`/`hs_admin_session`
   cookie (separate from the parent session cookie, so both can be logged
@@ -256,24 +253,26 @@ verified domain.
 ```bash
 docker compose up -d      # start local Postgres (Docker Desktop must be running)
 npm install
-npm run db:push           # sync Prisma schema to the local DB (no migration history)
+npm run db:migrate        # apply committed migrations to the local DB
 npm run dev
 ```
 
-Once the schema stabilizes, switch from `db:push` to `db:migrate` (Prisma
-Migrate) so migration files exist to commit and to run via
-`prisma migrate deploy` in the DO pre-deploy job (`.do/app.yaml`) — `db:push`
-is fine for early, fast-moving schema iteration but doesn't produce
-migration files.
+Every schema change needs a committed migration in `prisma/migrations/`
+(`npm run db:migrate` creates one), because the DO pre-deploy job
+(`.do/app.yaml`) runs `prisma migrate deploy`. `db:push` doesn't produce
+migration files, and a local DB maintained with it may make `db:migrate` ask
+for a reset, which erases local data.
 
 `.env.example` documents required env vars; copy it to `.env` (gitignored)
 for local dev.
 
 ## Conventions
 
-- Server Actions live in `src/lib/actions.ts` (`"use server"` at the top of
-  the file, not per-function) and return `ActionState` (`{ error? }`) for use
-  with `useActionState`.
+- Server Actions live in `src/lib/`: auth, child and settings actions in
+  `actions.ts`, the rest in per-feature files such as `worksheet-actions.ts`
+  and `password-reset.ts`. Put `"use server"` at the top of the file, not
+  per-function. Actions used with `useActionState` return `ActionState`
+  (`{ error? }`) or a similar state type.
 - Auth/session primitives live in `src/lib/auth.ts`, marked `server-only`.
 - No form-validation library (zod, etc.) yet — Phase 1 forms use plain
   manual checks. Introduce one if/when validation rules get more complex
@@ -285,13 +284,14 @@ for local dev.
   for everyone; the nav CTA swaps to "Go to Zurynn" (→ `/home` or `/kid`)
   instead of "Log in" / "Get started" when a session exists, but it never
   redirects away — this is a public page, not an auth gate.
-- `/home` — the authenticated "Who's learning today?" child picker (what
-  used to live at `/`). All post-auth redirects (login, signup, add child,
-  device auto-login) land here now, not on `/`.
+- `/home` — the authenticated "Who's learning today?" child picker. All
+  parent post-auth redirects (login, signup, add child, device auto-login)
+  land here, not on `/`.
 - `/settings` — parent-only settings page (currently just the
-  `requireLoginBeforePicker` toggle, moved off `/home`). Linked from the
+  `requireLoginBeforePicker` toggle). Linked from the
   gear icon on `/home`'s child-picker card and from the curriculum sidebar.
-- `/login`, `/signup`, `/children/new` — unchanged.
+- `/login`, `/signup`, `/children/new` — parent login, parent signup, and
+  the add-child form.
 - `/kid`, `/kid/[subject]`, `/kid/[subject]/[topicId]`, `/kid/custom/[id]` —
   child-only, gated once in `src/app/kid/layout.tsx` (persistent
   collapsible sidebar, `KidSidebarNav`, listing every Ontario subject with
@@ -320,12 +320,13 @@ for local dev.
   the shared library, plus a list of past uploads with status. Linked from
   `/home`.
 - `/admin`, `/admin/resources`, `/admin/resources/[subject]` — admin-only
-  (see "Role model" above), gated once in `src/app/admin/layout.tsx` and
-  re-checked per page. Subject picker → every expectation for that subject
+  (see "Identity model" above), gated in
+  `src/app/admin/(dashboard)/layout.tsx` and re-checked per page. Subject
+  picker → every expectation for that subject
   across all grades (unlike parent/kid views, which scope to one child's
   grade) → `ResourceList`/`AddResourceForm` in admin mode
   (`isAdmin`/`asAdmin` props) to curate `addedByParentId: null` resources.
-  Linked from `/home`'s nav, shown only when `parent.role === "ADMIN"`.
+  Not linked from `/home`; admins sign in at `/admin/login`.
 
 ## Phase status
 
@@ -376,9 +377,6 @@ Two things worth knowing if you touch this:
   scheme. The skip count surfaces to the parent via `CurriculumUpload.errorMessage`
   (doubles as an informational note on success, not just failure — no
   separate field for that yet).
-- **Verified end-to-end** with real `ZURYNN_ANTHROPIC_API_KEY`/`DO_SPACES_*`
-  credentials: Spaces upload, the Claude parse call, and the DB writes all
-  confirmed working against real test documents.
 - **Subject matching prefers an exact slug match over a name-based upsert.**
   `parseCurriculumPdf` is given the live list of existing `Subject`
   slugs/names and returns `subjectSlug` (set only when it recognizes an
@@ -396,17 +394,17 @@ Two things worth knowing if you touch this:
   system-level `ANTHROPIC_API_KEY` can silently shadow `.env`'s value, since
   Next.js's env loading never overwrites an already-set process variable).
 
-**Phase 4 (Video resources) was skipped for now** in favor of Phase 5 — the
-admin-curated default resource layer described in the `Resource` section
-above is still seed/script-only, no UI. Revisit alongside Phase 6.
+**Phase 4 (Video resources)** was built as part of the admin panel: admins
+curate default resources at `/admin/resources`.
 
 **Phase 5 (Teaching examples & worksheets) is done and verified
 end-to-end**, including live Claude generation/grading against a real API
 key. Worksheets are **child-driven, not parent-started** — a parent manages
 curriculum (skip/replace/resources) on `/children/[id]/curriculum`, but a
 child does the actual lesson via their own PIN-scoped session:
-`/kid` (subject picker) → `/kid/[subject]` (expectation list, real
-Start/Continue/Review state) → `/worksheets/[id]` (interactive form when
+`/kid` (subject picker) → `/kid/[subject]` (topic cards) →
+`/kid/[subject]/[topicId]` (Start/Continue/Review button) →
+`/worksheets/[id]` (interactive form when
 `READY` and owned by that child; read-only results for anyone else who owns
 it, i.e. the parent).
 
@@ -431,7 +429,7 @@ it, i.e. the parent).
   generation/grading happens inside redirect-driven fire-and-forget actions
   (`startWorksheet`/`retryWorksheet` in `src/lib/worksheet-actions.ts`) that
   a *child* is waiting on. Both wrap their Claude calls in try/catch — a
-  generation failure redirects back to `/kid/[subject]?worksheetError=1`
+  generation failure redirects to `/kid/[subject]/[topicId]?worksheetError=1`
   (rendered as a plain-language banner) instead of throwing into Next.js's
   generic error page, and no `Worksheet` row is created on failure. A
   grading failure in `submitWorksheet` returns `{error}` without marking the
@@ -447,34 +445,12 @@ it, i.e. the parent).
   subject page so both it and the new child-facing `/kid/[subject]` page
   share one implementation instead of two copies drifting apart.
 
-**Phase 6 (Admin panel & shared resource curation) is done and verified
-end-to-end.** Added `/admin`, scoped to Resource curation only —
-worksheets are untouched, per the decision recorded in the Phase 6 plan
-not to build admin-authored worksheet templates (would need
-`Worksheet.childId` to become optional, and sits in tension with the
-"generated fresh" worksheet positioning). Verified live: an admin-added
-video resource on a Grade 1 Mathematics expectation showed up correctly
-on that grade's child session (`/kid`) and on the parent's curriculum
-page with the existing "(video, admin)" label; `removeAdminResource`
-confirmed to only delete `addedByParentId: null` rows, leaving a
-same-expectation parent-added resource untouched. (Phase 6 originally
-gated `/admin` with a `Parent.role` flag — since replaced by the separate
-`Admin` identity described in "Identity model" above; the resource
-curation UI itself is unchanged.)
+**Phase 6 (Admin panel & shared resource curation) is done.** Its content
+tools cover Resources only. Admin-authored worksheet templates are
+deliberately not built: they would need `Worksheet.childId` to become
+optional, and they conflict with worksheets being generated fresh.
+`removeAdminResource` must only delete `addedByParentId: null` rows.
 
-**Admin identity, password reset, and account management is done and
-verified end-to-end** (see "Identity model: Parent, Child, Admin" above
-for the full design). Verified live: `prisma/create-admin.ts` creates a
-real admin; `/admin/login` (not `/login`) is the only way in, and
-unauthenticated access to any `/admin/*` route redirects to
-`/admin/login`, not `/home`; an admin session and a parent session
-coexist in the same browser without interfering with each other;
-suspending a parent from `/admin/accounts` immediately kills that
-parent's live session (next request redirects to `/login`) and blocks
-re-login with the correct password until reactivated; the full
-`/forgot-password` → email → `/reset-password?token=...` → new password
-→ login flow works end-to-end (tested by reading the generated token
-directly from the DB in lieu of a real inbox — email *delivery* itself
-still needs a real `RESEND_API_KEY` to verify, the local `.env` only has
-a placeholder); a used or invalid reset token is correctly rejected on
-a second visit to the same link.
+**Admin identity, password reset, and account management are done** (see
+"Identity model" above). Delivery of reset emails is still unverified; it
+needs a real `RESEND_API_KEY`.
